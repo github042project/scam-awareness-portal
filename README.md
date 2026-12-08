@@ -14,7 +14,21 @@ earn a certificate. The security team watches progress on `/admin`.
 
 The app uses **Postgres** (Neon on Vercel). See *Deploying to Vercel* below for the hosted setup.
 
-Local development against the same (or a separate) Neon database:
+**Local development, no cloud account needed.** Prisma ships a local Postgres:
+
+```bash
+npx prisma dev -n phish -d   # starts it in the background on port 51214
+```
+
+Then put these in `.env`. The app URL disables prepared statements, because the local
+server does not support them across connections. Neon does not need this.
+
+```
+DATABASE_URL="postgres://postgres:postgres@localhost:51214/template1?sslmode=disable&connection_limit=1&pgbouncer=true"
+DATABASE_URL_UNPOOLED="postgres://postgres:postgres@localhost:51214/template1?sslmode=disable"
+```
+
+Or use your Neon database's connection strings instead. Then:
 
 ```bash
 cd phish-awareness
