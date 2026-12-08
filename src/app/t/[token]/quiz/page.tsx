@@ -1,0 +1,174 @@
+"use client";
+/** Step 6 — 10 random questions from the pool, 80% to pass, retry on fail. */
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { quizPool, shuffle, type QuizQ } from "@/lib/content";
+import { useCourse } from "@/lib/progress";
+import { brand } from "@/config/brand";
+import { Mascot } from "@/components/Mascot";
+import { Confetti } from "@/components/Confetti";
+
+const { quizLength, passMark } = brand.course;
+
+export default function QuizPage() {
+  const { token, progress, update, track } = useCourse();
+  const [questions, setQuestions] = useState<QuizQ[]>([]);
+  const [i, setI] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<number[]>([]);
+  const [finished, setFinished] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Draw on the client only (random → avoids hydration mismatch)
+  const start = () => {
+    // Shuffle questions AND each question's options (remapping the answer index),
+    // so answer position carries no pattern.
+    setQuestions(
+      shuffle(quizPool)
+        .slice(0, quizLength)
+        .map((q) => {
+          const order = shuffle(q.options.map((_, n) => n));
+          return { ...q, options: order.map((n) => q.options[n]), answer: order.indexOf(q.answer) };
+        }),
+    );
+    setI(0);
+    setPicked(null);
+    setAnswers([]);
+    setFinished(false);
+  };
+  useEffect(start, []);
+
+  if (!questions.length) return null;
+
+  const q = questions[i];
+  const correctCount = answers.filter((a, n) => a === questions[n].answer).length;
+  const score = Math.round((correctCount / questions.length) * 100);
+  const passed = score >= passMark;
+
+  const choose = (opt: number) => {
+    if (picked !== null) return;
+    setPicked(opt);
+    setAnswers((a) => [...a, opt]);
+  };
+
+  const next = () => {
+    if (i + 1 < questions.length) {
+      setI(i + 1);
+      setPicked(null);
+      return;
+    }
+    setFinished(true);
+    const finalCorrect = answers.filter((a, n) => a === questions[n].answer).length;
+    const finalScore = Math.round((finalCorrect / questions.length) * 100);
+    update((p) => ({ quizBest: Math.max(p.quizBest ?? 0, finalScore), quizPassed: p.quizPassed || finalScore >= passMark }));
+    if (finalScore >= passMark) {
+      // Wait for the server to record the pass — the certificate page checks it
+      setSaving(true);
+      track("quiz_passed", String(finalScore)).finally(() => setSaving(false));
+    }
+  };
+
+  if (finished) {
+    const wrong = questions.map((qq, n) => ({ qq, a: answers[n] })).filter(({ qq, a }) => a !== qq.answer);
+    return (
+      <div className="mx-auto max-w-2xl text-center">
+        {passed && <Confetti />}
+        <Mascot mood={passed ? "cheer" : "oops"} size={130} className="mx-auto" />
+        <h1 className="mt-4 text-3xl font-bold">{passed ? "You passed! 🎉" : "So close — let's try again"}</h1>
+        <p className="mt-2 text-lg">
+          You scored <strong className={passed ? "text-correct" : "text-wrong"}>{score}%</strong> ({correctCount}/{questions.length}). Pass mark is {passMark}%.
+        </p>
+        {wrong.length > 0 && (
+          <div className="mt-6 space-y-3 text-left">
+            <h2 className="font-semibold">Quick review</h2>
+            {wrong.map(({ qq, a }) => (
+              <div key={qq.id} className="rounded-xl border border-wrong/30 bg-wrong-soft p-4 text-sm">
+                <p className="font-semibold">{qq.q}</p>
+                <p className="mt-1">
+                  You said: <span className="text-wrong">{qq.options[a]}</span> · Answer: <span className="font-semibold text-correct">{qq.options[qq.answer]}</span>
+                </p>
+                <p className="mt-1 text-ink-muted">{qq.explain}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {passed ? (
+            saving ? (
+              <span className="btn-primary px-7 py-3 opacity-60">Saving your result…</span>
+            ) : (
+              <Link href={`/t/${token}/certificate`} className="btn-primary px-7 py-3">Get your certificate →</Link>
+            )
+          ) : (
+            <>
+              <button onClick={start} className="btn-primary px-7 py-3">Retry with new questions</button>
+              <Link href={`/t/${token}/lessons`} className="btn-ghost">Review lessons</Link>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const isCorrect = picked === q.answer;
+  return (
+    <div className="mx-auto max-w-2xl">
+      <span className="chip">Step 6 · Quiz</span>
+      <div className="mt-3 flex items-center justify-between text-sm text-ink-muted">
+        <span>Question {i + 1} of {questions.length}</span>
+        <span>{progress.quizPassed ? `Best: ${progress.quizBest}% ✓` : `Pass mark ${passMark}%`}</span>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Quiz progress" aria-valuenow={i + 1} aria-valuemin={1} aria-valuemax={questions.length}>
+        <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${((i + (picked !== null ? 1 : 0)) / questions.length) * 100}%` }} />
+      </div>
+
+      <fieldset key={q.id} className="card mt-6 animate-pop p-6">
+        <legend className="sr-only">Question {i + 1}</legend>
+        <h1 className="text-xl font-semibold leading-snug">{q.q}</h1>
+        <div className="mt-5 grid gap-2" role="radiogroup" aria-label="Answer options">
+          {q.options.map((opt, n) => {
+            const state =
+              picked === null ? "idle" : n === q.answer ? "correct" : n === picked ? "wrong" : "dim";
+            return (
+              <button
+                key={n}
+                role="radio"
+                aria-checked={picked === n}
+                disabled={picked !== null}
+                onClick={() => choose(n)}
+                className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors ${
+                  state === "idle" ? "border-line hover:border-brand hover:bg-brand-soft" :
+                  state === "correct" ? "border-correct bg-correct-soft" :
+                  state === "wrong" ? "animate-shake border-wrong bg-wrong-soft" : "border-line opacity-60"
+                }`}
+              >
+                <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-canvas text-sm font-bold">
+                  {state === "correct" ? "✓" : state === "wrong" ? "✗" : String.fromCharCode(65 + n)}
+                </span>
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+
+        <div aria-live="polite">
+          {picked !== null && (
+            <div className={`mt-5 rounded-xl p-4 text-sm ${isCorrect ? "bg-correct-soft" : "bg-wrong-soft"}`}>
+              <p className={`font-semibold ${isCorrect ? "text-correct" : "text-wrong"}`}>
+                {isCorrect ? "Correct! Nicely spotted." : "Not quite — here's why:"}
+              </p>
+              <p className="mt-1">{q.explain}</p>
+            </div>
+          )}
+        </div>
+        {picked !== null && (
+          <div className="mt-5 text-right">
+            <button className="btn-primary" onClick={next} autoFocus>
+              {i + 1 < questions.length ? "Next question →" : "See my score"}
+            </button>
+          </div>
+        )}
+      </fieldset>
+    </div>
+  );
+}

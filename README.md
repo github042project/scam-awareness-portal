@@ -1,0 +1,180 @@
+# Phishing Awareness Trainer
+
+A friendly, non-punitive landing course for an **authorised internal phishing simulation**.
+Employees who click the simulated email land on `/t/<token>`, learn what they missed, and
+earn a certificate. The security team watches progress on `/admin`.
+
+> **Privacy by design.** No page asks for passwords, OTPs, card numbers or personal data.
+> The token is the only identifier. The certificate name is typed and rendered in the
+> browser only. It is never sent to the server or saved.
+
+---
+
+## Quick start
+
+```bash
+cd phish-awareness
+npm install          # also runs `prisma generate`
+cp .env.example .env # then edit ADMIN_PASSWORD / ADMIN_SESSION_SECRET
+npm run setup        # creates the SQLite DB and seeds demo data
+npm run dev          # http://localhost:3000
+```
+
+> npm 11+ blocks dependency install scripts by default. `package.json` already
+> allow-lists the four that are needed (`prisma`, `@prisma/engines`, `@prisma/client`,
+> `esbuild`). If Prisma complains about a missing engine, run
+> `npm rebuild prisma @prisma/engines`.
+
+Try it:
+
+| URL | What you see |
+| --- | --- |
+| `/t/demo` | Fresh learner: start the course from the reveal page |
+| `/t/demo-done` | Learner who already passed: certificate unlocked |
+| `/t/does-not-exist` | Friendly "invalid link" page |
+| `/admin` | Dashboard (log in with `ADMIN_USER` / `ADMIN_PASSWORD` from `.env`) |
+
+Reset the demo data at any time with `npm run db:reset`.
+
+## Course flow
+
+1. **Reveal** (`/t/[token]`): "Relax, this was a security test." Logs `link_clicked`.
+2. **Email anatomy**: the lure email, with 7 numbered red-flag hotspots.
+3. **Video**: the seek-locked player (see below). Later steps unlock at 100%.
+4. **Lessons**: Udemy-style sidebar with 6 lessons, checkmarks and a progress %. Each lesson logs `lesson_completed`.
+5. **Games**: *Phish or Legit?* (swipe, ←/→ keys, timer) and *Spot the Red Flags* (tap the suspicious phrases). Each game logs `game_played` with its score.
+6. **Quiz**: 10 random questions from a pool of 16. You need 80% to pass, wrong answers get explanations, and you can retry with a fresh draw. A pass logs `quiz_passed` with the score.
+7. **Certificate**: the server only shows it once a `quiz_passed` event exists. Download it as a PNG or print it to PDF.
+
+### The seek-locked video player
+
+`src/components/SeekLockedPlayer.tsx` (heavily commented):
+
+- It tracks `maxWatched`, the furthest point reached through **normal playback**.
+- The custom seek bar and the keyboard (←/→, Home/End) can only move back, or forward up to `maxWatched`.
+- A `seeking` listener catches any other forward jump (dev tools, media keys) and **snaps back**.
+- Playback speed is capped at 1×.
+- The **Page Visibility API** pauses playback when the tab is hidden.
+- Progress is saved to `localStorage` (`pa:<token>:video`), so a refresh resumes where you left off.
+- It fires `video_progress` at 25/50/75% and `video_completed` at 100%. After that the lock lifts so people can rewatch freely.
+
+This is a UX control, not DRM. That's fine for awareness training.
+
+## How tokens work
+
+- Each recipient gets one `Employee` row with a random, unguessable `token`. Their email link is `https://<host>/t/<token>`.
+- The site never asks who you are. Every event is stored against the token.
+- `Employee.name` is optional and only for admin reference. The employee-facing pages never display it, and the dashboard table shows tokens only.
+- `POST /api/events` accepts only course events (`link_clicked`, `video_progress`, `video_completed`, `lesson_completed`, `game_played`, `quiz_passed`) with a short structured value (regex `^[a-z0-9:/.\-]{1,40}$`). Free text can't get in. `email_sent` and `phish_reported` come from the seed/import or from GoPhish, never from the browser.
+- Repeats are deduped (for example, a refresh doesn't log a second click).
+
+### Creating real tokens
+
+```bash
+npx tsx scripts/import-employees.ts recipients.csv "Q1 KYC lure" https://training.example
+```
+
+`recipients.csv` has the columns `department,name` (name optional). The script creates the campaign
+and employees, logs `email_sent`, and writes `recipients.links.csv` with one link per person.
+Give those links to your mailer, or use GoPhish (below).
+
+## Seeding
+
+`prisma/seed.ts` builds one campaign, 50 employees across 8 departments and about 200 realistic
+events (clicks clustered in the first day, a funnel drop-off at each stage, reporters, quiz scores).
+It uses a fixed RNG seed, so the numbers are the same after every reset. It also creates the
+`demo`, `demo2` and `demo-done` tokens.
+
+## Swapping in the brand kit
+
+Everything visual lives in **`src/config/brand.ts`**:
+
+- `colors`: primary red, ink, surfaces, and the green/amber pair used **only** for feedback. These become CSS variables (`src/app/layout.tsx`) and Tailwind tokens (`bg-brand`, `text-ink`, … in `src/app/globals.css`), so you never edit colors anywhere else.
+- `logoPath`: drop the official logo in `public/brand/` and set the path. While it's `null`, a neutral text wordmark is shown. **No real logo is bundled.**
+- `companyName`, `securityTeam`, `reportEmail`, `reportButtonName`: names used in the copy.
+- `course.videoSrc`: the default is a short public-domain (CC0) placeholder clip. Put your video at `public/video/training.mp4` and set `"/video/training.mp4"`.
+- Font: `src/config/font.ts` (Next.js needs `next/font` in its own module). Swap `Poppins` for the brand font, or use `next/font/local` with a licensed `.woff2`.
+
+All course wording (lessons, quiz pool, game cards, the annotated emails) lives in
+`src/lib/content.ts`. The mascot ("Kavach", an original shield-detective) is pure SVG in
+`src/components/Mascot.tsx`.
+
+## Admin dashboard
+
+`/admin` is protected by `src/middleware.ts` using env credentials and a signed (HMAC) httpOnly
+cookie. **Replace this with SSO before production.**
+
+Every number is computed when the page loads, from `Event` rows (`src/lib/stats.ts`). No counters are stored.
+
+- Headline cards: sent, clicked, click rate, course completed, completion rate (of clickers), reported, average best quiz score
+- Drop-off funnel: sent → clicked → video started → video completed → quiz passed
+- Click rate by department (bar) and clicks per day since send (line)
+- Employee table: filter by token, department, status and reported; CSV export of the filtered rows
+- Campaign selector when there's more than one campaign
+
+## Reading GoPhish by token
+
+GoPhish already tracks *sent / clicked / reported* per recipient, and its per-recipient ID
+(`RId`, available as `{{.RId}}` in templates) is a natural token.
+
+**Option A: GoPhish links straight into this site.** In the GoPhish email template, set the link to
+`https://training.example/t/{{.RId}}`. Then import the campaign's recipients as `Employee`
+rows with `token = RId` and `department = position`. Don't import email addresses if you don't need them.
+
+**Option B: sync GoPhish events into the event log.** Add a job (cron or a button on `/admin`)
+that calls the GoPhish API and maps the timeline onto `Event`:
+
+```ts
+// GET {GOPHISH_URL}/api/campaigns/{id}/results   (header: Authorization: Bearer <API key>)
+// results[]:  { id: RId, email, position, ... }
+// timeline[]: { email, time, message: "Email Sent" | "Clicked Link" | "Email Reported" | ... }
+const MAP = { "Email Sent": "email_sent", "Clicked Link": "link_clicked", "Email Reported": "phish_reported" } as const;
+const ridByEmail = new Map(results.map((r) => [r.email, r.id]));
+for (const t of timeline) {
+  const type = MAP[t.message as keyof typeof MAP];
+  const token = ridByEmail.get(t.email);
+  if (type && token) await db.event.create({ data: { token, type, createdAt: new Date(t.time) } }); // dedupe on (token,type,time)
+}
+```
+
+**Option C: read GoPhish live alongside local events.** `buildDashboard()` in
+`src/lib/stats.ts` is a pure function of `(employees, events, sentAt)`. Fetch GoPhish
+results at request time, map them to the same `{ token, type, value, createdAt }` shape,
+concatenate them with the local course events, and pass them in. GoPhish supplies the top of the
+funnel (sent / clicked / reported), and this app supplies the learning half (video / lessons /
+games / quiz). No dashboard component changes are needed.
+
+In every option, keep the local `link_clicked` (landing-page visit). It still means "reached the
+training", even if GoPhish also records the click.
+
+## Moving to Postgres
+
+In `prisma/schema.prisma`, set `provider = "postgresql"` and point `DATABASE_URL` at your
+database, then run `npx prisma db push` (or `prisma migrate dev`). The schema uses no
+SQLite-specific features. Event types are plain strings, validated in `src/lib/events.ts`.
+
+## Project map
+
+```
+prisma/schema.prisma        Campaign · Employee · Event
+prisma/seed.ts              demo data
+scripts/import-employees.ts real recipients → tokens + links
+src/config/brand.ts         ← brand kit (colors, logo, copy, video)
+src/config/font.ts          ← brand font
+src/lib/content.ts          ← all course copy, quiz pool, game data
+src/lib/events.ts           event vocabulary + allow-lists
+src/lib/stats.ts            dashboard aggregation (pure reducer)
+src/lib/progress.tsx        per-token client progress + event tracking
+src/components/SeekLockedPlayer.tsx
+src/components/dashboard/Dashboard.tsx
+src/components/games/*      Phish or Legit · Spot the Red Flags
+src/app/t/[token]/*         course pages
+src/app/admin/*             login + dashboard
+src/app/api/events          the only write endpoint
+```
+
+## Accessibility notes
+
+- There's a skip link, a visible focus ring everywhere, and every control works from the keyboard (the player, both games, the quiz radios, the lesson list).
+- The colour pairs meet WCAG AA (ratios are noted in `brand.ts`). Feedback never relies on colour alone: there's always a ✓/✗ icon and text.
+- Live regions announce feedback, `prefers-reduced-motion` turns animations off, and the video has a text "key takeaways" alternative. Add real captions (`<track>`) when the final video is ready.

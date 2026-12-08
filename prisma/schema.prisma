@@ -1,0 +1,49 @@
+// Prisma schema for the phishing-awareness trainer.
+//
+// To move to Postgres: change provider to "postgresql" and update DATABASE_URL.
+// Nothing else needs to change — no SQLite-only features are used
+// (event types are plain strings validated in src/lib/events.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Campaign {
+  id        String     @id @default(cuid())
+  name      String
+  sentAt    DateTime
+  employees Employee[]
+}
+
+model Employee {
+  id         String   @id @default(cuid())
+  /// Opaque per-recipient token embedded in the simulated email link (/t/[token]).
+  /// It is the ONLY identifier the training site ever sees.
+  token      String   @unique
+  /// Optional — for admin reference only, never shown to or asked of the employee.
+  name       String?
+  department String
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  events     Event[]
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  token     String
+  /// email_sent | link_clicked | video_progress | video_completed | lesson_completed
+  /// | game_played | quiz_passed | phish_reported   (see src/lib/events.ts)
+  type      String
+  /// Optional payload: lesson slug, game id + score, quiz score, video %, ...
+  value     String?
+  createdAt DateTime @default(now())
+  employee  Employee @relation(fields: [token], references: [token], onDelete: Cascade)
+
+  @@index([token])
+  @@index([type, createdAt])
+}
