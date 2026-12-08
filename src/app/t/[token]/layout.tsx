@@ -31,11 +31,12 @@ export default async function TokenLayout({ children, params }: { children: Reac
   }
 
   const events = await db.event.findMany({
-    where: { token, type: { in: ["video_completed", "quiz_passed", "lesson_completed"] } },
+    where: { token, type: { in: ["link_clicked", "video_completed", "quiz_passed", "lesson_completed"] } },
     select: { type: true, value: true },
   });
   const scores = events.filter((e) => e.type === "quiz_passed").map((e) => Number(e.value) || 0);
   const server: ServerProgress = {
+    started: events.some((e) => e.type === "link_clicked"),
     videoDone: events.some((e) => e.type === "video_completed"),
     quizPassed: scores.length > 0,
     quizBest: scores.length ? Math.max(...scores) : null,

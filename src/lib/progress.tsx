@@ -19,7 +19,10 @@ export type Progress = {
   quizPassed: boolean;
 };
 
-export type ServerProgress = Pick<Progress, "videoDone" | "lessons" | "quizPassed" | "quizBest">;
+export type ServerProgress = Pick<Progress, "videoDone" | "lessons" | "quizPassed" | "quizBest"> & {
+  /** Server has a link_clicked event for this token, i.e. the course was started */
+  started: boolean;
+};
 
 const EMPTY: Progress = { anatomyDone: false, videoDone: false, lessons: [], games: {}, quizBest: null, quizPassed: false };
 
@@ -34,14 +37,25 @@ type Ctx = {
 
 const CourseCtx = createContext<Ctx | null>(null);
 
+const pickProgress = ({ videoDone, lessons, quizPassed, quizBest }: ServerProgress) => ({ videoDone, lessons, quizPassed, quizBest });
+
 export const storageKey = (token: string, suffix = "") => `pa:${token}${suffix}`;
 
 export function CourseProvider({ token, server, children }: { token: string; server: ServerProgress; children: React.ReactNode }) {
-  const [progress, setProgress] = useState<Progress>({ ...EMPTY, ...server });
+  const [progress, setProgress] = useState<Progress>({ ...EMPTY, ...pickProgress(server) });
   const [ready, setReady] = useState(false);
 
   // Hydrate from localStorage, merged with what the server already knows.
   useEffect(() => {
+    // The server is the source of truth. If it has no record of this token
+    // starting the course (fresh link, or the data was reset), anything saved
+    // in this browser is stale, so drop it, including the video resume point.
+    if (!server.started) {
+      try {
+        localStorage.removeItem(storageKey(token));
+        localStorage.removeItem(storageKey(token, ":video"));
+      } catch {}
+    }
     let local: Partial<Progress> = {};
     try {
       local = JSON.parse(localStorage.getItem(storageKey(token)) || "{}");
