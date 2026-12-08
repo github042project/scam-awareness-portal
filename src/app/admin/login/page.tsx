@@ -21,7 +21,10 @@ export default function AdminLogin() {
         </div>
         {error && <p role="alert" className="text-sm font-medium text-wrong">{error}</p>}
         <button className="btn-primary w-full" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
-        <p className="text-xs text-ink-muted">Credentials come from ADMIN_USER / ADMIN_PASSWORD in .env.</p>
+        {/* Setup hint only in local dev, never on the hosted site */}
+        {process.env.NODE_ENV !== "production" && (
+          <p className="text-xs text-ink-muted">Dev hint: credentials come from ADMIN_USER / ADMIN_PASSWORD in .env.</p>
+        )}
       </form>
     </main>
   );

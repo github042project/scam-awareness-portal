@@ -41,7 +41,7 @@ export function CourseShell({ children }: { children: React.ReactNode }) {
             <span className="text-sm font-semibold">{pct}%</span>
           </div>
         </div>
-        <nav aria-label="Course steps" className="mx-auto max-w-6xl overflow-x-auto px-4 pb-2">
+        <nav aria-label="Course steps" className="relative mx-auto max-w-6xl overflow-x-auto px-4 pb-2">
           <ol className="flex min-w-max gap-1">
             {STEPS.map((s, i) => {
               const href = base + s.path;

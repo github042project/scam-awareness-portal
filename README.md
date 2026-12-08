@@ -12,14 +12,21 @@ earn a certificate. The security team watches progress on `/admin`.
 
 ## Quick start
 
+The app uses **Postgres** (Neon on Vercel). See *Deploying to Vercel* below for the hosted setup.
+
+Local development against the same (or a separate) Neon database:
+
 ```bash
 cd phish-awareness
-npm install          # also runs `prisma generate`
-cp .env.example .env # then edit ADMIN_PASSWORD / ADMIN_SESSION_SECRET
-npm run setup        # creates the SQLite DB and seeds demo data
-npm run dev          # http://localhost:3000
+npm install            # also runs `prisma generate`
+cp .env.example .env   # paste DATABASE_URL + DATABASE_URL_UNPOOLED, set ADMIN_PASSWORD
+npm run setup          # applies migrations, seeds demo data if the DB is empty
+npm run dev            # http://localhost:3000
 ```
 
+> On Windows PowerShell, use `npm.cmd` instead of `npm` if you see
+> "running scripts is disabled on this system".
+>
 > npm 11+ blocks dependency install scripts by default. `package.json` already
 > allow-lists the four that are needed (`prisma`, `@prisma/engines`, `@prisma/client`,
 > `esbuild`). If Prisma complains about a missing engine, run
@@ -34,7 +41,7 @@ Try it:
 | `/t/does-not-exist` | Friendly "invalid link" page |
 | `/admin` | Dashboard (log in with `ADMIN_USER` / `ADMIN_PASSWORD` from `.env`) |
 
-Reset the demo data at any time with `npm run db:reset`.
+`npm run db:seed` wipes and re-seeds the demo data. `npm run db:reset` drops all tables and re-applies the migrations.
 
 ## Course flow
 
@@ -102,7 +109,7 @@ All course wording (lessons, quiz pool, game cards, the annotated emails) lives 
 ## Admin dashboard
 
 `/admin` is protected by `src/middleware.ts` using env credentials and a signed (HMAC) httpOnly
-cookie. **Replace this with SSO before production.**
+cookie. Only `ADMIN_PASSWORD` is required; with none set, admin login is disabled. **Replace this with SSO before production.**
 
 Every number is computed when the page loads, from `Event` rows (`src/lib/stats.ts`). No counters are stored.
 
@@ -147,16 +154,21 @@ games / quiz). No dashboard component changes are needed.
 In every option, keep the local `link_clicked` (landing-page visit). It still means "reached the
 training", even if GoPhish also records the click.
 
-## Moving to Postgres
+## Deploying to Vercel
 
-In `prisma/schema.prisma`, set `provider = "postgresql"` and point `DATABASE_URL` at your
-database, then run `npx prisma db push` (or `prisma migrate dev`). The schema uses no
-SQLite-specific features. Event types are plain strings, validated in `src/lib/events.ts`.
+1. **Database:** in the Vercel project, open *Storage → Create Database → Neon*, then connect it to the project. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+2. **Admin login:** set `ADMIN_PASSWORD` under *Settings → Environment Variables*. `ADMIN_USER` (default `admin`) and `ADMIN_SESSION_SECRET` are optional.
+3. **Build command:** `npm run build:deploy`. It runs `prisma migrate deploy`, seeds the demo data **only if the database is empty**, then `next build`. Redeploys never wipe data.
+
+Schema changes: edit `prisma/schema.prisma`, run `npx prisma migrate dev --name <change>` against a dev database, and commit the new folder in `prisma/migrations/`.
+
+Before a real campaign, delete the demo campaign (or skip seeding) so the dashboard only shows real recipients.
 
 ## Project map
 
 ```
-prisma/schema.prisma        Campaign · Employee · Event
+prisma/schema.prisma        Campaign · Employee · Event (Postgres)
+prisma/migrations/          SQL migrations applied on deploy
 prisma/seed.ts              demo data
 scripts/import-employees.ts real recipients → tokens + links
 src/config/brand.ts         ← brand kit (colors, logo, copy, video)

@@ -7,6 +7,8 @@
  *   /t/demo        — fresh (email sent, nothing else)
  *   /t/demo2       — fresh
  *   /t/demo-done   — already completed (useful for testing the certificate)
+ *
+ * `tsx prisma/seed.ts` wipes and reseeds; `--if-empty` only seeds a fresh DB.
  */
 import { PrismaClient } from "@prisma/client";
 
@@ -46,6 +48,11 @@ const LESSONS = ["what-is-phishing", "six-red-flags", "check-before-you-click", 
 const HOUR = 3600_000;
 
 async function main() {
+  // --if-empty: used by the deploy build so redeploys never wipe real data
+  if (process.argv.includes("--if-empty") && (await db.campaign.count()) > 0) {
+    console.log("Database already has data — skipping seed.");
+    return;
+  }
   await db.event.deleteMany();
   await db.employee.deleteMany();
   await db.campaign.deleteMany();

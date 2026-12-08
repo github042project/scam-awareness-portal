@@ -11,11 +11,17 @@ async function hmac(secret: string, msg: string) {
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Only ADMIN_PASSWORD is required. ADMIN_USER defaults to "admin".
+ * ADMIN_SESSION_SECRET is optional: without it the cookie is keyed on the
+ * password, so changing the password also signs everyone out.
+ * With no password set, admin login is disabled entirely.
+ */
 function config() {
-  const user = process.env.ADMIN_USER;
   const pass = process.env.ADMIN_PASSWORD;
-  const secret = process.env.ADMIN_SESSION_SECRET;
-  if (!user || !pass || !secret) return null;
+  if (!pass) return null;
+  const user = process.env.ADMIN_USER || "admin";
+  const secret = process.env.ADMIN_SESSION_SECRET || `pw:${pass}`;
   return { user, pass, secret };
 }
 

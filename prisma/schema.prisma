@@ -1,16 +1,19 @@
-// Prisma schema for the phishing-awareness trainer.
+// Prisma schema for the phishing-awareness trainer (Postgres).
 //
-// To move to Postgres: change provider to "postgresql" and update DATABASE_URL.
-// Nothing else needs to change — no SQLite-only features are used
-// (event types are plain strings validated in src/lib/events.ts).
+// DATABASE_URL           pooled connection used by the app at runtime
+// DATABASE_URL_UNPOOLED  direct connection used by `prisma migrate`
+// The Vercel × Neon integration sets both automatically. For any other
+// Postgres, set both to the same connection string.
+// Event types are plain strings validated in src/lib/events.ts.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model Campaign {
