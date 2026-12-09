@@ -20,6 +20,8 @@ import {
 } from "recharts";
 import type { DashboardData, UserRow, UserStatus } from "@/lib/stats";
 import { brand } from "@/config/brand";
+import { LayoutDashboard } from "lucide-react";
+import { PageHeader } from "../shell/PageHeader";
 
 const C = brand.colors;
 const axis = { fontSize: 12, fill: C.inkMuted };
@@ -29,7 +31,8 @@ const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "n
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="card p-4">
+    <div className="card card-hover relative overflow-hidden p-4">
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand to-brand-dark opacity-80" />
       <p className="text-sm text-ink-muted">{label}</p>
       <p className="mt-1 text-3xl font-bold tabular-nums">{value}</p>
       {sub && <p className="mt-0.5 text-xs text-ink-muted">{sub}</p>}
@@ -187,17 +190,18 @@ export function Dashboard({ data }: { data: DashboardData }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Phishing simulation dashboard</h1>
-          <p className="text-sm text-ink-muted">All figures are computed live from the event log.</p>
-        </div>
-        <label className="text-xs text-ink-muted">
+      <PageHeader
+        eyebrow="Admin"
+        title="Phishing simulation dashboard"
+        intro="All figures are computed live from the event log."
+        icon={LayoutDashboard}
+        aside={
+        <label className="text-xs font-semibold text-white">
           Campaign
           <select
             value={data.campaignId ?? ""}
             onChange={(e) => router.push(e.target.value ? `/admin?campaign=${e.target.value}` : "/admin")}
-            className="mt-1 block rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand"
+            className="mt-1 block rounded-xl border-0 bg-white px-3 py-2 text-sm font-normal text-ink outline-none"
           >
             <option value="">All campaigns</option>
             {data.campaigns.map((c) => (
@@ -205,9 +209,10 @@ export function Dashboard({ data }: { data: DashboardData }) {
             ))}
           </select>
         </label>
-      </div>
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+      <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         <Stat label="Emails sent" value={String(h.sent)} />
         <Stat label="Clicked" value={String(h.clicked)} />
         <Stat label="Click rate" value={`${h.clickRate}%`} sub="clicked ÷ sent" />

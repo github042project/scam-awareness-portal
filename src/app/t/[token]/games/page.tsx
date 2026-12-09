@@ -1,20 +1,28 @@
 "use client";
-/** Step 5 — Games zone. Each finished game logs `game_played` with its score. */
-import { useState } from "react";
+/** Step 4 — Games zone (?g=<game>). Each finished game logs `game_played`. */
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Gamepad2, Trophy } from "lucide-react";
 import { useCourse } from "@/lib/progress";
-import { StepNav } from "@/components/CourseShell";
+import { useContent } from "@/lib/content-context";
+import { StepNav, GAME_IDS } from "@/components/CourseShell";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Slide } from "@/components/shell/Slide";
 import { PhishOrLegitGame } from "@/components/games/PhishOrLegitGame";
 import { SpotTheFlagsGame } from "@/components/games/SpotTheFlagsGame";
 
-const GAMES = [
-  { id: "phish-or-legit", title: "Phish or Legit?", emoji: "🃏", blurb: "Swipe through inbox cards against the clock." },
-  { id: "spot-the-flags", title: "Spot the Red Flags", emoji: "🚩", blurb: "Tap every suspicious detail in a fake email." },
-] as const;
-type GameId = (typeof GAMES)[number]["id"];
+type GameId = (typeof GAME_IDS)[number];
 
 export default function GamesPage() {
-  const { progress, update, track } = useCourse();
-  const [active, setActive] = useState<GameId>("phish-or-legit");
+  const { token, progress, update, track } = useCourse();
+  const { gamesPage } = useContent();
+  const search = useSearchParams();
+  const active: GameId = search.get("g") === GAME_IDS[1] ? GAME_IDS[1] : GAME_IDS[0];
+
+  const games = [
+    { id: GAME_IDS[0], emoji: "🃏", ...gamesPage.phishOrLegit },
+    { id: GAME_IDS[1], emoji: "🚩", ...gamesPage.spotTheFlags },
+  ];
 
   const finished = (id: GameId) => (score: number, total: number) => {
     const value = `${score}/${total}`;
@@ -24,42 +32,52 @@ export default function GamesPage() {
 
   return (
     <div>
-      <span className="chip">Step 5 · Games</span>
-      <h1 className="mt-3 text-2xl font-bold sm:text-3xl">Games zone 🎮</h1>
-      <p className="mt-2 text-ink-muted">Practice makes phish-proof. Play both — replay as often as you like.</p>
+      <PageHeader eyebrow="Step 4 · Games" title={gamesPage.title} intro={gamesPage.intro} icon={Gamepad2} />
 
-      <div role="tablist" aria-label="Games" className="mt-6 grid gap-3 sm:grid-cols-2">
-        {GAMES.map((g) => {
+      <div role="tablist" aria-label="Games" className="stagger mt-6 grid gap-4 sm:grid-cols-2">
+        {games.map((g) => {
           const best = progress.games[g.id];
           const selected = active === g.id;
           return (
-            <button
+            <Link
               key={g.id}
+              href={`/t/${token}/games?g=${g.id}`}
+              scroll={false}
               role="tab"
               id={`tab-${g.id}`}
               aria-selected={selected}
               aria-controls={`panel-${g.id}`}
-              onClick={() => setActive(g.id)}
-              className={`card flex items-center gap-4 p-4 text-left transition-colors ${selected ? "border-2 border-brand" : "hover:bg-canvas"}`}
+              className={`card relative flex items-center gap-4 overflow-hidden p-5 text-left transition-all duration-300 ${
+                selected ? "ring-2 ring-brand shadow-lg" : "card-hover"
+              }`}
             >
-              <span aria-hidden className="grid h-12 w-12 place-items-center rounded-xl bg-brand-soft text-2xl">{g.emoji}</span>
+              {selected && <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-brand" />}
+              <span aria-hidden className={`grid h-14 w-14 place-items-center rounded-2xl text-3xl transition-colors ${selected ? "bg-brand text-white" : "bg-brand-soft"}`}>
+                {g.emoji}
+              </span>
               <span className="flex-1">
-                <span className="block font-semibold">{g.title}</span>
+                <span className="block text-lg font-semibold">{g.title}</span>
                 <span className="block text-sm text-ink-muted">{g.blurb}</span>
               </span>
-              {best && <span className="rounded-full bg-correct-soft px-2.5 py-1 text-xs font-semibold text-correct">✓ {best}</span>}
-            </button>
+              {best && (
+                <span className="flex items-center gap-1 rounded-full bg-correct-soft px-2.5 py-1 text-xs font-semibold text-correct">
+                  <Trophy size={13} aria-hidden /> {best}
+                </span>
+              )}
+            </Link>
           );
         })}
       </div>
 
-      <section role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`} className="card mt-6 p-5 sm:p-8">
-        {active === "phish-or-legit" ? (
-          <PhishOrLegitGame key="pol" onFinish={finished("phish-or-legit")} />
-        ) : (
-          <SpotTheFlagsGame key="stf" onFinish={finished("spot-the-flags")} />
-        )}
-      </section>
+      <Slide index={GAME_IDS.indexOf(active)} id={active} className="mt-6">
+        <section role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`} className="card p-5 sm:p-8">
+          {active === GAME_IDS[0] ? (
+            <PhishOrLegitGame onFinish={finished(GAME_IDS[0])} />
+          ) : (
+            <SpotTheFlagsGame onFinish={finished(GAME_IDS[1])} />
+          )}
+        </section>
+      </Slide>
 
       <StepNav prev="/lessons" next="/quiz" nextLabel="Take the quiz" />
     </div>

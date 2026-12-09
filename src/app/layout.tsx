@@ -25,6 +25,8 @@ const brandVars = {
   "--brand-correct-soft": c.correctSoft,
   "--brand-wrong": c.wrong,
   "--brand-wrong-soft": c.wrongSoft,
+  "--brand-sidebar": c.sidebar,
+  "--brand-sidebar-accent": c.sidebarAccent,
 } as CSSProperties;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -3,7 +3,7 @@ import type { Block } from "@/lib/content";
 /** Renders structured lesson content from src/lib/content.ts */
 export function LessonBlocks({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="space-y-4 leading-relaxed">
+    <div className="stagger space-y-4 text-[15px] leading-relaxed">
       {blocks.map((b, i) => {
         switch (b.type) {
           case "p":
@@ -13,8 +13,8 @@ export function LessonBlocks({ blocks }: { blocks: Block[] }) {
           case "list":
             return (
               <ul key={i} className="space-y-2">
-                {b.items.map((it) => (
-                  <li key={it} className="flex gap-2">
+                {b.items.map((it, n) => (
+                  <li key={n} className="flex gap-2">
                     <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
                     {it}
                   </li>
@@ -25,7 +25,7 @@ export function LessonBlocks({ blocks }: { blocks: Block[] }) {
             return (
               <ol key={i} className="grid gap-3 sm:grid-cols-2">
                 {b.items.map((s, n) => (
-                  <li key={s.title} className="rounded-xl border border-line bg-canvas p-4">
+                  <li key={n} className="card-hover rounded-xl border border-line bg-canvas p-4">
                     <div className="flex items-center gap-2 font-semibold">
                       <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full bg-brand text-xs text-white">{n + 1}</span>
                       {s.title}

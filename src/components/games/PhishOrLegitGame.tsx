@@ -5,7 +5,8 @@
  * or press ← / →. Each card has a countdown; running out counts as a miss.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { phishCards, shuffle, type PhishCard } from "@/lib/content";
+import { shuffle, type PhishCard } from "@/lib/content";
+import { useContent } from "@/lib/content-context";
 import { Mascot } from "../Mascot";
 
 const ROUNDS = 10;
@@ -14,6 +15,7 @@ const SECONDS = 12;
 type Phase = "ready" | "question" | "feedback" | "done";
 
 export function PhishOrLegitGame({ onFinish }: { onFinish: (score: number, total: number) => void }) {
+  const { phishCards } = useContent();
   const [deck, setDeck] = useState<PhishCard[]>([]);
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState<Phase>("ready");
@@ -84,7 +86,7 @@ export function PhishOrLegitGame({ onFinish }: { onFinish: (score: number, total
         <Mascot mood="thinking" size={90} className="mx-auto" />
         <h3 className="mt-3 text-xl font-semibold">Phish or Legit?</h3>
         <p className="mx-auto mt-2 max-w-md text-ink-muted">
-          {ROUNDS} emails, {SECONDS} seconds each. Swipe left (or press ←) for <strong>Phish</strong>, right (→) for{" "}
+          {Math.min(ROUNDS, phishCards.length)} emails, {SECONDS} seconds each. Swipe left (or press ←) for <strong>Phish</strong>, right (→) for{" "}
           <strong>Legit</strong>.
         </p>
         <button className="btn-primary mt-5" onClick={start}>Start game</button>
@@ -93,12 +95,12 @@ export function PhishOrLegitGame({ onFinish }: { onFinish: (score: number, total
   }
 
   if (phase === "done") {
-    const great = score >= ROUNDS * 0.8;
+    const great = score >= deck.length * 0.8;
     return (
       <div className="animate-pop py-6 text-center">
         <Mascot mood={great ? "cheer" : "happy"} size={100} className="mx-auto" />
         <h3 className="mt-3 text-2xl font-bold">
-          {score}/{deck.length} — {great ? "Sharp eyes! 🦅" : score >= ROUNDS / 2 ? "Not bad at all!" : "Tricky, right? Have another go."}
+          {score}/{deck.length} — {great ? "Sharp eyes! 🦅" : score >= deck.length / 2 ? "Not bad at all!" : "Tricky, right? Have another go."}
         </h3>
         <button className="btn-ghost mt-5" onClick={start}>Play again</button>
       </div>
@@ -124,7 +126,7 @@ export function PhishOrLegitGame({ onFinish }: { onFinish: (score: number, total
 
         <div
           key={card.id}
-          className={`card animate-pop touch-pan-y select-none p-5 ${phase === "question" ? "cursor-grab active:cursor-grabbing" : ""}`}
+          className={`card animate-slide-fwd shadow-lg touch-pan-y select-none p-5 ${phase === "question" ? "cursor-grab active:cursor-grabbing" : ""}`}
           style={{ transform: `translateX(${drag}px) rotate(${tilt * 8}deg)`, transition: dragStart.current === null ? "transform .2s" : "none" }}
           onPointerDown={(e) => {
             if (phase !== "question") return;

@@ -51,6 +51,8 @@ export const brand = {
     correctSoft: "#E8F6EC",
     wrong: "#B45309", //        feedback: wrong / caution (amber, ≈ 5.0:1)
     wrongSoft: "#FDF3E6",
+    sidebar: "#16161B", //      left navigation background (white text ≈ 18:1)
+    sidebarAccent: "#2B0D10", // subtle red glow at the top of the sidebar
   },
 
   /** Display name of the font family (the loader is in src/config/font.ts) */

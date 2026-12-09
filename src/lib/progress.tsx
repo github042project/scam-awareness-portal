@@ -41,6 +41,13 @@ const pickProgress = ({ videoDone, lessons, quizPassed, quizBest }: ServerProgre
 
 export const storageKey = (token: string, suffix = "") => `pa:${token}${suffix}`;
 
+/** Resume data is per video, so swapping the video in the admin starts fresh. */
+export function videoStorageKey(token: string, src: string) {
+  let h = 0;
+  for (let i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) | 0;
+  return storageKey(token, `:video:${(h >>> 0).toString(36)}`);
+}
+
 export function CourseProvider({ token, server, children }: { token: string; server: ServerProgress; children: React.ReactNode }) {
   const [progress, setProgress] = useState<Progress>({ ...EMPTY, ...pickProgress(server) });
   const [ready, setReady] = useState(false);
@@ -53,7 +60,10 @@ export function CourseProvider({ token, server, children }: { token: string; ser
     if (!server.started) {
       try {
         localStorage.removeItem(storageKey(token));
-        localStorage.removeItem(storageKey(token, ":video"));
+        // every per-video resume point for this token
+        Object.keys(localStorage)
+          .filter((k) => k.startsWith(storageKey(token, ":video")))
+          .forEach((k) => localStorage.removeItem(k));
       } catch {}
     }
     let local: Partial<Progress> = {};

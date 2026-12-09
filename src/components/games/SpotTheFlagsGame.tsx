@@ -6,16 +6,18 @@
  * but they're counted as "false alarms" in the feedback).
  */
 import { useEffect, useState } from "react";
-import { spotEmail as email, type Seg } from "@/lib/content";
+import type { Seg } from "@/lib/content";
+import { useContent } from "@/lib/content-context";
 import { EmailMock } from "../EmailMock";
 import { Mascot } from "../Mascot";
 
 const SECONDS = 75;
-const flagIds = Object.keys(email.flags);
 
 type Phase = "ready" | "playing" | "done";
 
 export function SpotTheFlagsGame({ onFinish }: { onFinish: (score: number, total: number) => void }) {
+  const { spotEmail: email } = useContent();
+  const flagIds = Object.keys(email.flags);
   const [phase, setPhase] = useState<Phase>("ready");
   const [found, setFound] = useState<Set<string>>(new Set());
   const [misses, setMisses] = useState<Set<string>>(new Set());
@@ -112,7 +114,7 @@ export function SpotTheFlagsGame({ onFinish }: { onFinish: (score: number, total
         renderSeg={segButton}
         renderCta={(cta) => (
           <div>
-            {segButton({ text: cta.label, flag: cta.flag }, "cta")}
+            {segButton({ text: cta.label, flag: cta.flag || undefined }, "cta")}
             <span className="ml-2 font-mono text-xs text-ink-muted">→ {cta.realUrl}</span>
           </div>
         )}

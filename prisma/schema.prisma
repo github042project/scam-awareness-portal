@@ -50,3 +50,11 @@ model Event {
   @@index([token])
   @@index([type, createdAt])
 }
+
+/// Admin-edited course content (one row, key "course"). Missing fields fall
+/// back to the defaults in src/lib/content.ts.
+model SiteContent {
+  key       String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}

@@ -133,6 +133,19 @@ Every number is computed when the page loads, from `Event` rows (`src/lib/stats.
 - Employee table: filter by token, department, status and reported; CSV export of the filtered rows
 - Campaign selector when there's more than one campaign
 
+## Content editor (change text and video without code)
+
+Sign in at `/admin` and open **Content editor** in the left sidebar. Every piece of course copy is editable there, grouped into sections: General, Welcome page, Email anatomy, Video, Lessons, Games, Quiz and Certificate.
+
+- **Text:** edit any field, add, remove or reorder lessons, quiz questions and inbox cards, and change the red flags on both simulated emails.
+- **Video:** press *Upload a video* (MP4/WebM, up to 500 MB) or paste a direct link to a video file. Changing the video resets each employee's resume point, but anyone who already finished stays finished.
+- **Save:** edits are kept while you move between sections and only go live when you press **Save changes**. Employees see them on their next page load.
+- **Undo:** *Discard* drops unsaved edits; *Restore this section's defaults* brings back the original copy; *Reset all content* (under General) restores everything.
+
+How it works: the content is stored as one JSON row in the `SiteContent` table. Every save is validated against the schema in `src/lib/content-schema.ts` (the same schema that draws the editor form), and anything missing falls back to the defaults in `src/lib/content.ts`.
+
+Uploaded files are saved to `uploads/` and served from `/media/<file>`. Hosted serverless platforms such as Vercel have a read-only disk, so there you should host the video on your company file server or CDN and paste its link instead.
+
 ## Reading GoPhish by token
 
 GoPhish already tracks *sent / clicked / reported* per recipient, and its per-recipient ID

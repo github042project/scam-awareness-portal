@@ -2,16 +2,19 @@
 /** Step 6 — 10 random questions from the pool, 80% to pass, retry on fail. */
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { quizPool, shuffle, type QuizQ } from "@/lib/content";
+import { ClipboardCheck } from "lucide-react";
+import { shuffle, type QuizQ } from "@/lib/content";
 import { useCourse } from "@/lib/progress";
-import { brand } from "@/config/brand";
+import { useContent } from "@/lib/content-context";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Slide } from "@/components/shell/Slide";
 import { Mascot } from "@/components/Mascot";
 import { Confetti } from "@/components/Confetti";
 
-const { quizLength, passMark } = brand.course;
-
 export default function QuizPage() {
   const { token, progress, update, track } = useCourse();
+  const { quizPool, quizPage } = useContent();
+  const { quizLength, passMark } = quizPage;
   const [questions, setQuestions] = useState<QuizQ[]>([]);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -36,6 +39,7 @@ export default function QuizPage() {
     setAnswers([]);
     setFinished(false);
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(start, []);
 
   if (!questions.length) return null;
@@ -71,7 +75,7 @@ export default function QuizPage() {
   if (finished) {
     const wrong = questions.map((qq, n) => ({ qq, a: answers[n] })).filter(({ qq, a }) => a !== qq.answer);
     return (
-      <div className="mx-auto max-w-2xl text-center">
+      <div className="card mx-auto max-w-2xl animate-rise p-6 text-center sm:p-10">
         {passed && <Confetti />}
         <Mascot mood={passed ? "cheer" : "oops"} size={130} className="mx-auto" />
         <h1 className="mt-4 text-3xl font-bold">{passed ? "You passed! 🎉" : "So close — let's try again"}</h1>
@@ -112,9 +116,17 @@ export default function QuizPage() {
 
   const isCorrect = picked === q.answer;
   return (
-    <div className="mx-auto max-w-2xl">
-      <span className="chip">Step 6 · Quiz</span>
-      <div className="mt-3 flex items-center justify-between text-sm text-ink-muted">
+    <div>
+    <PageHeader eyebrow="Step 5 · Quiz" title={quizPage.title} intro={quizPage.intro} icon={ClipboardCheck}
+      aside={
+        <div className="rounded-2xl bg-white/15 px-4 py-3 text-center ring-1 ring-white/25 backdrop-blur">
+          <p className="text-2xl font-bold tabular-nums">{i + 1}<span className="text-base font-medium">/{questions.length}</span></p>
+          <p className="text-xs">question</p>
+        </div>
+      }
+    />
+    <div className="mx-auto mt-6 max-w-3xl">
+      <div className="flex items-center justify-between text-sm text-ink-muted">
         <span>Question {i + 1} of {questions.length}</span>
         <span>{progress.quizPassed ? `Best: ${progress.quizBest}% ✓` : `Pass mark ${passMark}%`}</span>
       </div>
@@ -122,7 +134,8 @@ export default function QuizPage() {
         <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${((i + (picked !== null ? 1 : 0)) / questions.length) * 100}%` }} />
       </div>
 
-      <fieldset key={q.id} className="card mt-6 animate-pop p-6">
+      <Slide index={i} id={q.id + i} className="mt-6">
+      <fieldset className="card p-6 shadow-lg sm:p-8">
         <legend className="sr-only">Question {i + 1}</legend>
         <h1 className="text-xl font-semibold leading-snug">{q.q}</h1>
         <div className="mt-5 grid gap-2" role="radiogroup" aria-label="Answer options">
@@ -169,6 +182,8 @@ export default function QuizPage() {
           </div>
         )}
       </fieldset>
+      </Slide>
+    </div>
     </div>
   );
 }

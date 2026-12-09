@@ -7,7 +7,10 @@
  * drawn locally on a <canvas> and downloaded straight from the browser.
  */
 import { useRef, useState } from "react";
+import { Award, Download, Lock, Printer } from "lucide-react";
 import { brand } from "@/config/brand";
+import { useContent } from "@/lib/content-context";
+import { PageHeader } from "./shell/PageHeader";
 import { Mascot } from "./Mascot";
 import { Confetti } from "./Confetti";
 
@@ -15,6 +18,7 @@ const W = 1600;
 const H = 1130;
 
 export function Certificate({ score, date }: { score: number; date: string }) {
+  const { org, certificate: cert } = useContent();
   const [name, setName] = useState("");
   const mascotRef = useRef<HTMLDivElement>(null);
   const prettyDate = new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
@@ -54,7 +58,7 @@ export function Certificate({ score, date }: { score: number; date: string }) {
     ctx.textAlign = "center";
     ctx.fillStyle = c.primary;
     ctx.font = `600 30px ${font}`;
-    ctx.fillText(`${brand.companyName.toUpperCase()} SECURITY ACADEMY`, W / 2, 345);
+    ctx.fillText(`${org.companyName.toUpperCase()} SECURITY ACADEMY`, W / 2, 345);
     ctx.fillStyle = c.ink;
     ctx.font = `700 72px ${font}`;
     ctx.fillText("Certificate of Completion", W / 2, 440);
@@ -68,13 +72,13 @@ export function Certificate({ score, date }: { score: number; date: string }) {
     ctx.fillRect(W / 2 - 300, 670, 600, 4);
     ctx.fillStyle = c.inkMuted;
     ctx.font = `400 32px ${font}`;
-    ctx.fillText("has successfully completed the Phishing Awareness course", W / 2, 750);
+    ctx.fillText(`has successfully completed the ${cert.courseName}`, W / 2, 750, W - 300);
     ctx.fillText(`with a quiz score of ${score}%`, W / 2, 800);
 
     ctx.font = `600 28px ${font}`;
     ctx.fillStyle = c.ink;
     ctx.fillText(prettyDate, W / 2 - 400, 950);
-    ctx.fillText(brand.securityTeam, W / 2 + 400, 950);
+    ctx.fillText(org.securityTeam, W / 2 + 400, 950);
     ctx.font = `400 22px ${font}`;
     ctx.fillStyle = c.inkMuted;
     ctx.fillText("Date", W / 2 - 400, 990);
@@ -87,16 +91,14 @@ export function Certificate({ score, date }: { score: number; date: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-5xl">
       <Confetti />
-      <div className="no-print text-center">
-        <span className="chip">Step 7 · Certificate</span>
-        <h1 className="mt-3 text-3xl font-bold">You&apos;re officially phish-proof 🛡️</h1>
-        <p className="mt-2 text-ink-muted">Add your name to personalise your certificate.</p>
+      <div className="no-print">
+        <PageHeader eyebrow="Step 6 · Certificate" title={cert.title} intro={cert.intro} icon={Award} />
       </div>
 
       {/* Deliberately NOT a <form>: nothing here is ever submitted */}
-      <div className="no-print mx-auto mt-6 max-w-md">
+      <div className="no-print card mx-auto mt-6 max-w-md p-5">
         <label htmlFor="cert-name" className="block text-sm font-semibold">
           Name on certificate
         </label>
@@ -113,24 +115,24 @@ export function Certificate({ score, date }: { score: number; date: string }) {
           aria-describedby="cert-name-note"
         />
         <p id="cert-name-note" className="mt-1 text-xs text-ink-muted">
-          🔒 Stays on your device — your name is never sent or saved.
+          <Lock size={12} className="mr-1 inline" aria-hidden />Stays on your device — your name is never sent or saved.
         </p>
       </div>
 
       {/* On-screen preview (also what gets printed) */}
-      <section aria-label="Certificate preview" className="mt-8 rounded-2xl border-[10px] border-brand bg-white p-3 shadow-lg">
+      <section aria-label="Certificate preview" className="animate-rise mt-8 rounded-2xl border-[10px] border-brand bg-white p-3 shadow-2xl">
         <div className="rounded-lg border-2 border-line px-6 py-10 text-center sm:px-12">
           <div ref={mascotRef} className="flex justify-center">
             <Mascot mood="cheer" size={90} />
           </div>
-          <p className="mt-3 text-sm font-semibold tracking-widest text-brand">{brand.companyName.toUpperCase()} SECURITY ACADEMY</p>
+          <p className="mt-3 text-sm font-semibold tracking-widest text-brand">{org.companyName.toUpperCase()} SECURITY ACADEMY</p>
           <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Certificate of Completion</h2>
           <p className="mt-5 text-ink-muted">This certifies that</p>
           <p className={`mx-auto mt-2 max-w-xl break-words border-b-4 border-brand pb-2 text-3xl font-bold sm:text-5xl ${name.trim() ? "" : "text-ink-muted/60"}`}>
             {displayName}
           </p>
           <p className="mt-5 text-ink-muted">
-            has successfully completed the Phishing Awareness course
+            has successfully completed the {cert.courseName}
             <br />
             with a quiz score of <strong className="text-ink">{score}%</strong>
           </p>
@@ -140,7 +142,7 @@ export function Certificate({ score, date }: { score: number; date: string }) {
               <p className="text-ink-muted">Date</p>
             </div>
             <div>
-              <p className="font-semibold">{brand.securityTeam}</p>
+              <p className="font-semibold">{org.securityTeam}</p>
               <p className="text-ink-muted">Issued by</p>
             </div>
           </div>
@@ -149,10 +151,10 @@ export function Certificate({ score, date }: { score: number; date: string }) {
 
       <div className="no-print mt-6 flex flex-wrap justify-center gap-3">
         <button className="btn-primary px-7 py-3" onClick={download} disabled={!name.trim()}>
-          ⬇ Download PNG
+          <Download size={18} aria-hidden /> Download PNG
         </button>
         <button className="btn-ghost px-7 py-3" onClick={() => window.print()} disabled={!name.trim()}>
-          🖨 Print / Save as PDF
+          <Printer size={18} aria-hidden /> Print / Save as PDF
         </button>
       </div>
       {!name.trim() && <p className="no-print mt-2 text-center text-sm text-ink-muted">Enter a name to enable download.</p>}

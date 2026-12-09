@@ -20,8 +20,8 @@ export type MockEmail = {
   subject: Seg[];
   greeting: Seg;
   body: Seg[][]; // paragraphs → segments
-  cta?: { label: string; shownUrl: string; realUrl: string; flag?: string };
-  attachment?: Seg;
+  cta?: { label: string; shownUrl: string; realUrl: string; flag?: string } | null;
+  attachment?: Seg | null;
   signature: Seg[];
   flags: Record<string, Flag>;
 };
@@ -288,3 +288,97 @@ export function shuffle<T>(arr: readonly T[]): T[] {
   }
   return a;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Everything editable from Admin → Content editor                   */
+/* ------------------------------------------------------------------ */
+
+export type GameInfo = { title: string; blurb: string };
+
+export type CourseContent = {
+  org: { companyName: string; securityTeam: string; reportEmail: string; reportButtonName: string };
+  welcome: {
+    badge: string;
+    headline: string;
+    /** Part of the headline drawn in brand red (must appear in the headline) */
+    highlight: string;
+    intro: string;
+    body: string;
+    bullets: string[];
+    cta: string;
+    privacyNote: string;
+  };
+  anatomy: { title: string; intro: string };
+  video: { title: string; intro: string; src: string; poster: string; takeawaysTitle: string; takeaways: string[] };
+  lessonsPage: { title: string; intro: string };
+  gamesPage: { title: string; intro: string; phishOrLegit: GameInfo; spotTheFlags: GameInfo };
+  quizPage: { title: string; intro: string; passMark: number; quizLength: number };
+  certificate: { title: string; intro: string; courseName: string };
+  footer: string;
+  anatomyEmail: MockEmail;
+  spotEmail: MockEmail;
+  lessons: Lesson[];
+  quizPool: QuizQ[];
+  phishCards: PhishCard[];
+};
+
+export const defaultContent: CourseContent = {
+  org: {
+    companyName: brand.companyName,
+    securityTeam: brand.securityTeam,
+    reportEmail: brand.reportEmail,
+    reportButtonName: brand.reportButtonName,
+  },
+  welcome: {
+    badge: "Security awareness exercise",
+    headline: `Relax — this was a security test by ${C}.`,
+    highlight: "security test",
+    intro: `Oops, you got hooked! Don't worry — that email was a safe simulation from ${brand.securityTeam}. Nothing bad happened, nothing was collected, and you're not in trouble.`,
+    body: "Real attackers send emails just like this every day. Take ~12 minutes to learn the tricks so the next one bounces right off you.",
+    bullets: ["See the red flags you missed", "Watch a 5-minute explainer", "Play two quick games", "Pass a 10-question quiz & get a certificate"],
+    cta: "Start the course",
+    privacyNote: "This site will never ask for your password, OTP, card number or any personal details.",
+  },
+  anatomy: {
+    title: "Here's the email that hooked you",
+    intro: "Looks convincing, right? It's packed with red flags. Tap each numbered hotspot to see what gave it away.",
+  },
+  video: {
+    title: brand.course.videoTitle,
+    intro: "Grab a chai and watch to the end. You can rewind any time, but skipping ahead is locked — and it pauses if you switch tabs.",
+    src: brand.course.videoSrc,
+    poster: brand.course.videoPoster ?? "",
+    takeawaysTitle: "Key takeaways",
+    takeaways: [
+      "Attackers copy logos and names — always check the real sender address.",
+      "Urgency and threats are designed to make you rush.",
+      "Hover or long-press links to preview where they really go.",
+      "Nobody legitimate asks for OTPs or passwords by email.",
+      "Clicked something? Report it fast — no blame.",
+    ],
+  },
+  lessonsPage: { title: "Bite-size lessons", intro: "Six short reads. Mark each one complete as you go." },
+  gamesPage: {
+    title: "Games zone",
+    intro: "Practice makes phish-proof. Play both — replay as often as you like.",
+    phishOrLegit: { title: "Phish or Legit?", blurb: "Swipe through inbox cards against the clock." },
+    spotTheFlags: { title: "Spot the Red Flags", blurb: "Tap every suspicious detail in a fake email." },
+  },
+  quizPage: {
+    title: "Final quiz",
+    intro: "Answer a few questions to show what you've learned.",
+    passMark: brand.course.passMark,
+    quizLength: brand.course.quizLength,
+  },
+  certificate: {
+    title: "You're officially phish-proof",
+    intro: "Add your name to personalise your certificate.",
+    courseName: "Phishing Awareness course",
+  },
+  footer: `Authorised security-awareness exercise by ${brand.securityTeam}. This site never asks for passwords, OTPs or personal data.`,
+  anatomyEmail,
+  spotEmail,
+  lessons,
+  quizPool,
+  phishCards,
+};

@@ -1,25 +1,28 @@
 "use client";
 /** Step 2 — the simulated email, with interactive red-flag hotspots. */
 import { useEffect, useState } from "react";
-import { anatomyEmail as email } from "@/lib/content";
+import { ChevronLeft, ChevronRight, MailSearch } from "lucide-react";
 import { useCourse } from "@/lib/progress";
+import { useContent } from "@/lib/content-context";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Slide } from "@/components/shell/Slide";
 import { EmailMock, type SegRenderer } from "@/components/EmailMock";
 import { StepNav } from "@/components/CourseShell";
 import { Mascot } from "@/components/Mascot";
 
-const flagIds = Object.keys(email.flags);
-
 export default function AnatomyPage() {
   const { progress, update } = useCourse();
-  const [active, setActive] = useState<string>(flagIds[0]);
-  const [seen, setSeen] = useState<Set<string>>(new Set([flagIds[0]]));
+  const { anatomyEmail: email, anatomy } = useContent();
+  const flagIds = Object.keys(email.flags);
+  const [active, setActive] = useState<string>(flagIds[0] ?? "");
+  const [seen, setSeen] = useState<Set<string>>(new Set(flagIds.slice(0, 1)));
   const [hoverUrl, setHoverUrl] = useState<string | null>(null);
 
   const open = (id: string) => {
     setActive(id);
     setSeen((s) => new Set(s).add(id));
   };
-  const allSeen = seen.size === flagIds.length;
+  const allSeen = seen.size >= flagIds.length;
 
   useEffect(() => {
     if (allSeen && !progress.anatomyDone) update({ anatomyDone: true });
@@ -55,24 +58,31 @@ export default function AnatomyPage() {
   const renderSeg: SegRenderer = (seg) => (seg.flag ? hotspot(seg.flag, seg.text) : seg.text);
 
   const flag = email.flags[active];
+  const idx = flagIds.indexOf(active);
+  const found = Math.round((seen.size / Math.max(1, flagIds.length)) * 100);
   return (
     <div>
-      <span className="chip">Step 2 · Email anatomy</span>
-      <h1 className="mt-3 text-2xl font-bold sm:text-3xl">Here&apos;s the email that hooked you 🎣</h1>
-      <p className="mt-2 max-w-2xl text-ink-muted">
-        Looks convincing, right? It&apos;s packed with {flagIds.length} red flags. Tap each numbered hotspot to see
-        what gave it away.
-      </p>
+      <PageHeader
+        eyebrow="Step 1 · Email anatomy"
+        title={anatomy.title}
+        intro={anatomy.intro}
+        icon={MailSearch}
+        aside={
+          <div className="rounded-2xl bg-white/15 px-4 py-3 text-center ring-1 ring-white/25 backdrop-blur">
+            <p className="text-2xl font-bold tabular-nums">{seen.size}/{flagIds.length}</p>
+            <p className="text-xs">red flags found</p>
+          </div>
+        }
+      />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="relative">
           <EmailMock
             email={email}
             renderSeg={renderSeg}
             label="Simulated phishing email with red-flag hotspots"
-            renderCta={(cta) => (
-              hotspot(
-                cta.flag!,
+            renderCta={(cta) => {
+              const button = (
                 <>
                 <span
                   onMouseEnter={() => setHoverUrl(cta.realUrl)}
@@ -84,25 +94,29 @@ export default function AnatomyPage() {
                   {cta.label}
                 </span>
                 <span className="mt-1 block text-xs text-ink-muted no-underline">Text says: {cta.shownUrl}</span>
-                </>,
-              )
-            )}
+                </>
+              );
+              return cta.flag ? hotspot(cta.flag, button) : button;
+            }}
           />
           {/* Fake browser status bar — shows the REAL link destination on hover */}
           <div aria-live="polite" className="pointer-events-none absolute bottom-2 left-2 max-w-[90%]">
-            {(hoverUrl || active === "link") && (
+            {email.cta && (hoverUrl || active === email.cta.flag) && (
               <span className="rounded bg-ink px-2 py-1 font-mono text-xs text-white shadow">
-                ↳ real link: {email.cta!.realUrl}
+                ↳ real link: {email.cta.realUrl}
               </span>
             )}
           </div>
         </div>
 
-        <aside className="space-y-4" aria-label="Red flag explanation">
-          <div key={active} className="card animate-pop p-5" aria-live="polite">
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="Red flag explanation">
+          {flag && (
+          <Slide index={idx} id={active} className="card overflow-hidden">
+          <div className="h-1.5 bg-line"><div className="h-full bg-brand transition-all duration-500" style={{ width: `${found}%` }} /></div>
+          <div className="p-5" aria-live="polite">
             <div className="flex items-center gap-3">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand font-bold text-white">
-                {flagIds.indexOf(active) + 1}
+                {idx + 1}
               </span>
               <h2 className="text-lg font-semibold">{flag.title}</h2>
             </div>
@@ -110,15 +124,17 @@ export default function AnatomyPage() {
             <div className="mt-4 flex gap-2">
               <button
                 className="btn-ghost px-3 py-1.5 text-sm"
-                onClick={() => open(flagIds[(flagIds.indexOf(active) - 1 + flagIds.length) % flagIds.length])}
+                onClick={() => open(flagIds[(idx - 1 + flagIds.length) % flagIds.length])}
               >
-                ← Prev
+                <ChevronLeft size={16} aria-hidden /> Prev
               </button>
-              <button className="btn-ghost px-3 py-1.5 text-sm" onClick={() => open(flagIds[(flagIds.indexOf(active) + 1) % flagIds.length])}>
-                Next flag →
+              <button className="btn-ghost px-3 py-1.5 text-sm" onClick={() => open(flagIds[(idx + 1) % flagIds.length])}>
+                Next flag <ChevronRight size={16} aria-hidden />
               </button>
             </div>
           </div>
+          </Slide>
+          )}
           <div className="card flex items-center gap-3 p-4">
             <Mascot mood={allSeen ? "cheer" : "thinking"} size={52} />
             <p className="text-sm">

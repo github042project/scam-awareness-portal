@@ -1,16 +1,19 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import { useCourse, storageKey } from "@/lib/progress";
+import { CheckCircle2, CirclePlay, Lightbulb } from "lucide-react";
+import { useCourse, videoStorageKey } from "@/lib/progress";
+import { useContent } from "@/lib/content-context";
 import { SeekLockedPlayer } from "@/components/SeekLockedPlayer";
 import { StepNav } from "@/components/CourseShell";
+import { PageHeader } from "@/components/shell/PageHeader";
 import { Mascot } from "@/components/Mascot";
 import { Confetti } from "@/components/Confetti";
-import { brand } from "@/config/brand";
 
 const MILESTONES = [25, 50, 75];
 
 export default function VideoPage() {
   const { token, progress, ready, update, track } = useCourse();
+  const { video } = useContent();
   const sent = useRef(new Set<number>());
   const [celebrate, setCelebrate] = useState(false);
 
@@ -34,49 +37,64 @@ export default function VideoPage() {
   }, [track, update]);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
-      <section>
-        <span className="chip">Step 3 · Video</span>
-        <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{brand.course.videoTitle}</h1>
-        <p className="mt-2 text-ink-muted">
-          Grab a chai ☕ and watch to the end. You can rewind any time, but skipping ahead is locked — and it pauses
-          if you switch tabs.
-        </p>
-        <div className="mt-5">
-          {ready && (
-            <SeekLockedPlayer
-              src={brand.course.videoSrc}
-              poster={brand.course.videoPoster}
-              title={brand.course.videoTitle}
-              storageKey={storageKey(token, ":video")}
-              initiallyCompleted={progress.videoDone}
-              onProgress={onProgress}
-              onComplete={onComplete}
-            />
-          )}
-        </div>
-        <StepNav
-          prev="/anatomy"
-          next="/lessons"
-          nextDisabled={!progress.videoDone}
-          hint={progress.videoDone ? undefined : "Next unlocks at 100%"}
-        />
-      </section>
+    <div>
+      <PageHeader
+        eyebrow="Step 2 · Video"
+        title={video.title}
+        intro={video.intro}
+        icon={CirclePlay}
+        aside={
+          progress.videoDone ? (
+            <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-correct">
+              <CheckCircle2 size={18} aria-hidden /> Watched
+            </span>
+          ) : null
+        }
+      />
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+        <section className="animate-rise">
+          <div className="overflow-hidden rounded-2xl shadow-2xl ring-1 ring-black/5">
+            {ready && (
+              <SeekLockedPlayer
+                // Remount (and reset resume data) if the admin swaps the video
+                key={video.src}
+                src={video.src}
+                poster={video.poster || null}
+                title={video.title}
+                storageKey={videoStorageKey(token, video.src)}
+                initiallyCompleted={progress.videoDone}
+                onProgress={onProgress}
+                onComplete={onComplete}
+              />
+            )}
+          </div>
+        </section>
 
-      <aside className="card h-fit p-5">
-        <div className="flex items-center gap-3">
-          <Mascot mood={progress.videoDone ? "cheer" : "thinking"} size={56} />
-          <h2 className="font-semibold">{progress.videoDone ? "Nice work!" : "Key takeaways"}</h2>
-        </div>
-        {/* Text alternative for the video content (accessibility) */}
-        <ul className="mt-4 space-y-2 text-sm text-ink-muted">
-          <li>• Attackers copy logos and names — always check the real sender address.</li>
-          <li>• Urgency and threats are designed to make you rush.</li>
-          <li>• Hover or long-press links to preview where they really go.</li>
-          <li>• Nobody legitimate asks for OTPs or passwords by email.</li>
-          <li>• Clicked something? Report it fast — no blame.</li>
-        </ul>
-      </aside>
+        <aside className="card h-fit animate-rise p-5 [animation-delay:.1s]">
+          <div className="flex items-center gap-3">
+            <Mascot mood={progress.videoDone ? "cheer" : "thinking"} size={52} />
+            <h2 className="font-semibold">{progress.videoDone ? "Nice work!" : video.takeawaysTitle}</h2>
+          </div>
+          {/* Text alternative for the video content (accessibility) */}
+          <ul className="stagger mt-4 space-y-3 text-sm">
+            {video.takeaways.map((t, i) => (
+              <li key={i} className="flex gap-3">
+                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-dark" aria-hidden>
+                  <Lightbulb size={13} />
+                </span>
+                <span className="text-ink-muted">{t}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+      <StepNav
+        prev="/anatomy"
+        next="/lessons"
+        nextLabel="Go to lessons"
+        nextDisabled={!progress.videoDone}
+        hint={progress.videoDone ? undefined : "Unlocks when the video reaches 100%"}
+      />
       {celebrate && <Confetti pieces={30} />}
     </div>
   );

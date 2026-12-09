@@ -37,11 +37,46 @@ body {
 /* Reusable component classes (Tailwind v4 custom utilities) */
 @utility card { @apply rounded-2xl border border-line bg-surface shadow-sm; }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-semibold transition-all duration-200 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
 }
-@utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
-@utility btn-ghost { @apply btn border border-line bg-surface text-ink hover:bg-canvas; }
+@utility btn-primary { @apply btn bg-gradient-to-br from-brand to-brand-dark text-white shadow-md shadow-brand/25 hover:shadow-lg hover:shadow-brand/30 hover:brightness-110; }
+@utility btn-ghost { @apply btn border border-line bg-surface text-ink hover:border-ink/20 hover:bg-canvas; }
+@utility card-hover { @apply transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg; }
+@utility field {
+  @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none transition-colors focus:border-brand focus:ring-4 focus:ring-brand/10;
+}
 @utility chip { @apply inline-flex items-center gap-1 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-dark; }
+
+/* Dark sidebar with a soft brand glow */
+.sidebar {
+  background:
+    radial-gradient(120% 50% at 0% 0%, var(--brand-sidebar-accent) 0%, transparent 60%),
+    var(--brand-sidebar);
+}
+/* Gradient page banners */
+.hero-banner { background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary-dark) 100%); }
+.hero-grid {
+  background-image: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 60%);
+}
+/* Page background: faint dot texture */
+body { background-image: radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size: 22px 22px; }
+
+/* Sliding-window transitions */
+@keyframes slide-fwd { from { opacity: 0; transform: translateX(56px) } to { opacity: 1; transform: none } }
+@keyframes slide-back { from { opacity: 0; transform: translateX(-56px) } to { opacity: 1; transform: none } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+.animate-slide-fwd { animation: slide-fwd .5s cubic-bezier(.22,1,.36,1) both; }
+.animate-slide-back { animation: slide-back .5s cubic-bezier(.22,1,.36,1) both; }
+.animate-rise { animation: rise .55s cubic-bezier(.22,1,.36,1) both; }
+.animate-fade { animation: fade .4s ease-out both; }
+/* Children appear one after another */
+.stagger > * { animation: rise .55s cubic-bezier(.22,1,.36,1) both; }
+.stagger > *:nth-child(2) { animation-delay: .06s } .stagger > *:nth-child(3) { animation-delay: .12s }
+.stagger > *:nth-child(4) { animation-delay: .18s } .stagger > *:nth-child(5) { animation-delay: .24s }
+.stagger > *:nth-child(6) { animation-delay: .3s } .stagger > *:nth-child(n+7) { animation-delay: .36s }
 
 /* Light success animations */
 @keyframes pop-in { 0% { transform: scale(.85); opacity: 0 } 60% { transform: scale(1.04); opacity: 1 } 100% { transform: scale(1) } }

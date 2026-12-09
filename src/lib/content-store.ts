@@ -1,0 +1,38 @@
+/**
+ * Reads / writes the admin-edited course content (server only).
+ * Falls back to the built-in defaults if nothing was saved or the DB is down.
+ */
+import { db } from "./db";
+import { defaultContent, type CourseContent } from "./content";
+import { sanitizeContent } from "./content-schema";
+
+const KEY = "course";
+
+export async function getContent(): Promise<CourseContent> {
+  try {
+    const row = await db.siteContent.findUnique({ where: { key: KEY } });
+    return row ? sanitizeContent(row.data) : defaultContent;
+  } catch {
+    return defaultContent;
+  }
+}
+
+/** Returns the saved content plus when it was last changed (null = defaults). */
+export async function getContentWithMeta() {
+  const row = await db.siteContent.findUnique({ where: { key: KEY } }).catch(() => null);
+  return { content: row ? sanitizeContent(row.data) : defaultContent, updatedAt: row?.updatedAt.toISOString() ?? null };
+}
+
+export async function saveContent(raw: unknown) {
+  const content = sanitizeContent(raw);
+  const row = await db.siteContent.upsert({
+    where: { key: KEY },
+    create: { key: KEY, data: content as object },
+    update: { data: content as object },
+  });
+  return { content, updatedAt: row.updatedAt.toISOString() };
+}
+
+export async function resetContent() {
+  await db.siteContent.deleteMany({ where: { key: KEY } });
+}

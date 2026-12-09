@@ -16,12 +16,12 @@ export function EmailMock({ email, renderSeg = plain, renderCta, label }: {
   label: string;
 }) {
   return (
-    <article aria-label={label} className="card overflow-hidden">
+    <article aria-label={label} className="card overflow-hidden shadow-lg">
       {/* fake window chrome */}
       <div aria-hidden className="flex items-center gap-1.5 border-b border-line bg-canvas px-4 py-2">
-        <span className="h-2.5 w-2.5 rounded-full bg-line" />
-        <span className="h-2.5 w-2.5 rounded-full bg-line" />
-        <span className="h-2.5 w-2.5 rounded-full bg-line" />
+        <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
+        <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
+        <span className="h-3 w-3 rounded-full bg-[#28c840]" />
         <span className="ml-3 text-xs text-ink-muted">Inbox · simulated message</span>
       </div>
       <div className="space-y-1 border-b border-line px-5 py-4">

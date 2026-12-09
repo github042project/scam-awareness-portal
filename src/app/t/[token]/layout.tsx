@@ -3,7 +3,8 @@ import { CourseProvider, type ServerProgress } from "@/lib/progress";
 import { CourseShell } from "@/components/CourseShell";
 import { Mascot } from "@/components/Mascot";
 import { BrandLogo } from "@/components/BrandLogo";
-import { brand } from "@/config/brand";
+import { getContent } from "@/lib/content-store";
+import { ContentProvider } from "@/lib/content-context";
 
 export const dynamic = "force-dynamic";
 
@@ -14,17 +15,20 @@ export const dynamic = "force-dynamic";
  */
 export default async function TokenLayout({ children, params }: { children: React.ReactNode; params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const employee = await db.employee.findUnique({ where: { token }, select: { token: true } });
+  const [employee, content] = await Promise.all([
+    db.employee.findUnique({ where: { token }, select: { token: true } }),
+    getContent(),
+  ]);
 
   if (!employee) {
     return (
       <main id="main" className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 p-6 text-center">
-        <BrandLogo />
+        <BrandLogo name={content.org.companyName} />
         <Mascot mood="thinking" size={120} />
         <h1 className="text-2xl font-bold">Hmm, this link doesn&apos;t look right</h1>
         <p className="text-ink-muted">
           The training link may be incomplete or expired. Please open it again from the original email, or contact{" "}
-          {brand.securityTeam}.
+          {content.org.securityTeam}.
         </p>
       </main>
     );
@@ -44,8 +48,10 @@ export default async function TokenLayout({ children, params }: { children: Reac
   };
 
   return (
-    <CourseProvider token={token} server={server}>
-      <CourseShell>{children}</CourseShell>
-    </CourseProvider>
+    <ContentProvider content={content}>
+      <CourseProvider token={token} server={server}>
+        <CourseShell>{children}</CourseShell>
+      </CourseProvider>
+    </ContentProvider>
   );
 }

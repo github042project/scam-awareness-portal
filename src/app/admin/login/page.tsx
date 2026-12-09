@@ -7,17 +7,20 @@ import { BrandLogo } from "@/components/BrandLogo";
 export default function AdminLogin() {
   const [error, action, pending] = useActionState(login, null);
   return (
-    <main id="main" className="grid min-h-screen place-items-center p-6">
-      <form action={action} className="card w-full max-w-sm space-y-4 p-6">
+    <main id="main" className="sidebar grid min-h-screen place-items-center p-6">
+      <form action={action} className="card animate-rise w-full max-w-sm space-y-4 p-7 shadow-2xl">
         <BrandLogo />
-        <h1 className="text-xl font-bold">Admin sign-in</h1>
+        <div>
+          <h1 className="text-xl font-bold">Admin sign-in</h1>
+          <p className="text-sm text-ink-muted">Security team console</p>
+        </div>
         <div>
           <label htmlFor="user" className="block text-sm font-semibold">Username</label>
-          <input id="user" name="user" required autoComplete="username" className="mt-1 w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-brand" />
+          <input id="user" name="user" required autoComplete="username" className="field mt-1" />
         </div>
         <div>
           <label htmlFor="password" className="block text-sm font-semibold">Password</label>
-          <input id="password" name="password" type="password" required autoComplete="current-password" className="mt-1 w-full rounded-xl border border-line px-3 py-2 outline-none focus:border-brand" />
+          <input id="password" name="password" type="password" required autoComplete="current-password" className="field mt-1" />
         </div>
         {error && <p role="alert" className="text-sm font-medium text-wrong">{error}</p>}
         <button className="btn-primary w-full" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
