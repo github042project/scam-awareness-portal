@@ -53,7 +53,7 @@ export default function RevealPage() {
                 {w.cta} <ArrowRight aria-hidden className="transition-transform group-hover:translate-x-0.5" />
               </Link>
               <span className="flex items-center gap-1.5 text-[12px] text-ink-muted">
-                <Timer size={13} aria-hidden /> About 12 minutes
+                <Timer size={13} aria-hidden /> About 30 minutes
               </span>
             </div>
           </div>
