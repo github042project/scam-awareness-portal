@@ -2,7 +2,8 @@
 /**
  * Compact sidebar navigation, shared by the course and the admin console.
  * ---------------------------------------------------------------------------
- * 32px rows, 15px icons, soft brand tint on the active row. Optional
+ * 32px rows, 15px line icons (1.75 stroke), neutral gray active row with a
+ * 2px brand accent on the left. Optional
  * second line (`meta`), lock and done states for the course steps. Sub-items
  * (lessons, games, editor sections) are a dotted list that opens under the
  * active parent.
@@ -31,19 +32,19 @@ export function CompactNav({ items, label }: { items: CompactNavItem[]; label: s
       <ul className="space-y-0.5">
         {items.map((item) => {
           const { key, label: text, href, icon: Icon, meta, active, done, locked, lockedHint, external, children } = item;
-          const cls = `flex items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${meta ? "py-1.5" : "h-8"} ${
+          const cls = `relative flex items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${meta ? "py-1.5" : "h-8"} ${
             active
-              ? "bg-brand-soft font-semibold text-brand-dark"
+              ? "bg-canvas font-semibold text-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand"
               : locked
                 ? "cursor-not-allowed text-ink-muted/70"
                 : "font-medium text-ink/80 hover:bg-canvas hover:text-ink"
           }`;
           const row = (
             <>
-              <Icon size={15} strokeWidth={2} aria-hidden className={`shrink-0 ${active ? "" : "text-ink-muted"}`} />
+              <Icon size={15} strokeWidth={1.75} aria-hidden className={`shrink-0 ${active ? "text-ink" : "text-ink-muted"}`} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate leading-tight">{text}</span>
-                {meta && <span className={`block truncate text-[11px] font-normal leading-tight ${active ? "text-brand-dark/75" : "text-ink-muted"}`}>{meta}</span>}
+                {meta && <span className="block truncate text-[11px] font-normal leading-tight text-ink-muted">{meta}</span>}
               </span>
               {locked ? (
                 <Lock size={12} className="shrink-0 text-ink-muted" aria-hidden />
@@ -87,7 +88,7 @@ export function CompactNav({ items, label }: { items: CompactNavItem[]; label: s
                             c.active ? "font-semibold text-ink" : "text-ink-muted hover:bg-canvas hover:text-ink"
                           }`}
                         >
-                          <span aria-hidden className={`h-1 w-1 shrink-0 rounded-full ${c.active ? "bg-brand" : "bg-ink-muted/50"}`} />
+                          <span aria-hidden className={`h-1 w-1 shrink-0 rounded-full ${c.active ? "bg-ink" : "bg-ink-muted/40"}`} />
                           <span className="min-w-0 flex-1 truncate">{c.label}</span>
                           {c.done && <Check size={12} className="shrink-0 text-correct" aria-label="completed" />}
                         </Link>

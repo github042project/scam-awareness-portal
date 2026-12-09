@@ -1,13 +1,13 @@
 "use client";
 /** Step 2 — the simulated email, with interactive red-flag hotspots. */
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, MailSearch } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Slide } from "@/components/shell/Slide";
 import { EmailMock, type SegRenderer } from "@/components/EmailMock";
-import { StepNav } from "@/components/CourseShell";
+import { STEP_ICONS, StepNav } from "@/components/CourseShell";
 import { Mascot } from "@/components/Mascot";
 
 export default function AnatomyPage() {
@@ -66,7 +66,7 @@ export default function AnatomyPage() {
         eyebrow="Step 1 · Email anatomy"
         title={anatomy.title}
         intro={anatomy.intro}
-        icon={MailSearch}
+        icon={STEP_ICONS.anatomy}
         aside={
           <div className="rounded-md border border-line bg-surface px-3 py-1.5 text-center">
             <p className="text-[15px] font-semibold leading-tight tabular-nums">{seen.size}/{flagIds.length}</p>

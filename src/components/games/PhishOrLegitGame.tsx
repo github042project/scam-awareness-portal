@@ -100,7 +100,7 @@ export function PhishOrLegitGame({ onFinish }: { onFinish: (score: number, total
       <div className="animate-pop py-4 text-center">
         <Mascot mood={great ? "cheer" : "happy"} size={64} className="mx-auto" />
         <h3 className="mt-2 text-[17px] font-semibold">
-          {score}/{deck.length} — {great ? "Sharp eyes! 🦅" : score >= deck.length / 2 ? "Not bad at all!" : "Tricky, right? Have another go."}
+          {score}/{deck.length} — {great ? "Sharp eyes!" : score >= deck.length / 2 ? "Not bad at all!" : "Tricky, right? Have another go."}
         </h3>
         <button className="btn-ghost mt-4" onClick={start}>Play again</button>
       </div>
@@ -121,8 +121,8 @@ export function PhishOrLegitGame({ onFinish }: { onFinish: (score: number, total
 
       <div className="relative mx-auto max-w-md">
         {/* swipe hints */}
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 -left-2 flex items-center text-2xl" style={{ opacity: Math.max(0, -tilt) }}>🎣</div>
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 -right-2 flex items-center text-2xl" style={{ opacity: Math.max(0, tilt) }}>✅</div>
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 -left-2 flex items-center text-2xl" style={{ opacity: Math.max(0, -tilt) }}><span className="rounded border border-wrong/30 bg-wrong-soft px-1.5 py-0.5 text-[11px] font-semibold text-wrong">PHISH</span></div>
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 -right-2 flex items-center text-2xl" style={{ opacity: Math.max(0, tilt) }}><span className="rounded border border-correct/30 bg-correct-soft px-1.5 py-0.5 text-[11px] font-semibold text-correct">LEGIT</span></div>
 
         <div
           key={card.id}
@@ -164,7 +164,7 @@ export function PhishOrLegitGame({ onFinish }: { onFinish: (score: number, total
         last && (
           <div aria-live="polite" className={`mx-auto mt-4 max-w-md animate-pop rounded-lg border px-3 py-2.5 ${last.correct ? "border-correct/25 bg-correct-soft" : "border-wrong/25 bg-wrong-soft"}`}>
             <p className={`font-semibold ${last.correct ? "text-correct" : "text-wrong"}`}>
-              {last.timeout ? "⏰ Time's up!" : last.correct ? "✓ Correct!" : "✗ Oops, you got hooked"} — it was {card.phish ? "PHISH" : "LEGIT"}.
+              {last.timeout ? "Time's up" : last.correct ? "Correct" : "Not quite — you got hooked"} — it was {card.phish ? "PHISH" : "LEGIT"}.
             </p>
             <p className="mt-0.5 text-[12.5px]">{card.why}</p>
             <div className="mt-2 text-right">

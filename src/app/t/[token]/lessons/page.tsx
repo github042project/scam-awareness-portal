@@ -102,8 +102,8 @@ export default function LessonsPage() {
         <Slide index={idx} id={lesson.slug} className="mt-3">
           <article className="card overflow-hidden" aria-labelledby="lesson-title">
             <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3.5">
-              <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-canvas text-lg" aria-hidden>
-                {lesson.emoji}
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-canvas text-[13px] font-semibold tabular-nums text-ink-muted" aria-hidden>
+                {String(idx + 1).padStart(2, "0")}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-3 text-[11.5px] font-medium text-ink-muted">

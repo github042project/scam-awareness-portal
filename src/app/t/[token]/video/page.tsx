@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import { CheckCircle2, CirclePlay, Lightbulb } from "lucide-react";
+import { CheckCircle2, Lightbulb } from "lucide-react";
 import { useCourse, videoStorageKey } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
 import { SeekLockedPlayer } from "@/components/SeekLockedPlayer";
-import { StepNav } from "@/components/CourseShell";
+import { STEP_ICONS, StepNav } from "@/components/CourseShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Mascot } from "@/components/Mascot";
 import { Confetti } from "@/components/Confetti";
@@ -42,7 +42,7 @@ export default function VideoPage() {
         eyebrow="Step 2 · Video"
         title={video.title}
         intro={video.intro}
-        icon={CirclePlay}
+        icon={STEP_ICONS.video}
         aside={
           progress.videoDone ? (
             <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-correct/25 bg-correct-soft px-2.5 text-[12px] font-medium text-correct">

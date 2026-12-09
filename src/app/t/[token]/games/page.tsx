@@ -2,10 +2,10 @@
 /** Step 4 — Games zone (?g=<game>). Each finished game logs `game_played`. */
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Gamepad2, Trophy } from "lucide-react";
+import { Flag, Layers, Trophy } from "lucide-react";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
-import { StepNav, GAME_IDS } from "@/components/CourseShell";
+import { STEP_ICONS, StepNav, GAME_IDS } from "@/components/CourseShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Slide } from "@/components/shell/Slide";
 import { PhishOrLegitGame } from "@/components/games/PhishOrLegitGame";
@@ -20,8 +20,8 @@ export default function GamesPage() {
   const active: GameId = search.get("g") === GAME_IDS[1] ? GAME_IDS[1] : GAME_IDS[0];
 
   const games = [
-    { id: GAME_IDS[0], emoji: "🃏", ...gamesPage.phishOrLegit },
-    { id: GAME_IDS[1], emoji: "🚩", ...gamesPage.spotTheFlags },
+    { id: GAME_IDS[0], icon: Layers, ...gamesPage.phishOrLegit },
+    { id: GAME_IDS[1], icon: Flag, ...gamesPage.spotTheFlags },
   ];
 
   const finished = (id: GameId) => (score: number, total: number) => {
@@ -32,7 +32,7 @@ export default function GamesPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Step 4 · Games" title={gamesPage.title} intro={gamesPage.intro} icon={Gamepad2} />
+      <PageHeader eyebrow="Step 4 · Games" title={gamesPage.title} intro={gamesPage.intro} icon={STEP_ICONS.games} />
 
       <div role="tablist" aria-label="Games" className="mt-4 grid gap-3 sm:grid-cols-2">
         {games.map((g) => {
@@ -53,7 +53,7 @@ export default function GamesPage() {
             >
               {selected && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-brand" />}
               <span aria-hidden className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface text-lg">
-                {g.emoji}
+                <g.icon size={16} strokeWidth={1.75} className={selected ? "text-brand-dark" : "text-ink-muted"} />
               </span>
               <span className="flex-1">
                 <span className="block text-[14px] font-semibold">{g.title}</span>

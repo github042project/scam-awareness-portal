@@ -7,12 +7,13 @@
  * drawn locally on a <canvas> and downloaded straight from the browser.
  */
 import { useRef, useState } from "react";
-import { Award, Download, Lock, Printer } from "lucide-react";
+import { Download, Lock, Printer } from "lucide-react";
 import { brand } from "@/config/brand";
 import { useContent } from "@/lib/content-context";
 import { PageHeader } from "./shell/PageHeader";
 import { Mascot } from "./Mascot";
 import { Confetti } from "./Confetti";
+import { STEP_ICONS } from "./CourseShell";
 
 const W = 1600;
 const H = 1130;
@@ -94,7 +95,7 @@ export function Certificate({ score, date }: { score: number; date: string }) {
     <div className="mx-auto max-w-5xl">
       <Confetti />
       <div className="no-print">
-        <PageHeader eyebrow="Step 6 · Certificate" title={cert.title} intro={cert.intro} icon={Award} />
+        <PageHeader eyebrow="Step 6 · Certificate" title={cert.title} intro={cert.intro} icon={STEP_ICONS.certificate} />
       </div>
 
       {/* Deliberately NOT a <form>: nothing here is ever submitted */}

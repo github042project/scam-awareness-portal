@@ -2,12 +2,14 @@
 /** Landing / reveal: "Relax, this was a security test." Logs link_clicked once. */
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CirclePlay, ClipboardCheck, Gamepad2, Lock, MailSearch, ShieldCheck, Timer } from "lucide-react";
+import { ArrowRight, Lock, ShieldCheck, Timer } from "lucide-react";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
 import { Mascot } from "@/components/Mascot";
 
-const ICONS = [MailSearch, CirclePlay, Gamepad2, ClipboardCheck, BookOpen];
+import { STEP_ICONS } from "@/components/CourseShell";
+
+const ICONS = [STEP_ICONS.anatomy, STEP_ICONS.video, STEP_ICONS.games, STEP_ICONS.quiz, STEP_ICONS.lessons];
 
 export default function RevealPage() {
   const { token, track } = useCourse();
@@ -73,8 +75,8 @@ export default function RevealPage() {
           const Icon = ICONS[i % ICONS.length];
           return (
             <div key={i} className="card card-hover flex items-start gap-2.5 px-4 py-3">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-dark" aria-hidden>
-                <Icon size={14} />
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line bg-canvas text-ink-muted" aria-hidden>
+                <Icon size={14} strokeWidth={1.75} />
               </span>
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">Step {i + 1}</p>

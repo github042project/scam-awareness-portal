@@ -53,7 +53,7 @@ export function SpotTheFlagsGame({ onFinish }: { onFinish: (score: number, total
       if (found.has(seg.flag)) return;
       const f = new Set(found).add(seg.flag);
       setFound(f);
-      setToast({ ok: true, text: `🚩 ${email.flags[seg.flag].title} — ${email.flags[seg.flag].explain}` });
+      setToast({ ok: true, text: `${email.flags[seg.flag].title} — ${email.flags[seg.flag].explain}` });
       if (f.size === flagIds.length) setTimeout(() => finish(f), 900);
     } else {
       setMisses((m) => new Set(m).add(key));
@@ -134,7 +134,7 @@ export function SpotTheFlagsGame({ onFinish }: { onFinish: (score: number, total
             <Mascot mood={found.size === flagIds.length ? "cheer" : "happy"} size={44} />
             <div>
               <p className="text-[15px] font-semibold">
-                {found.size}/{flagIds.length} red flags spotted{found.size === flagIds.length ? " — perfect! 🏆" : ""}
+                {found.size}/{flagIds.length} red flags spotted{found.size === flagIds.length ? " — perfect score" : ""}
               </p>
               <p className="text-[12px] text-ink-muted">{misses.size} false alarm{misses.size === 1 ? "" : "s"} (that&apos;s OK — when in doubt, report!)</p>
             </div>

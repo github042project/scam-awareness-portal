@@ -3,6 +3,7 @@
  * through `renderSeg`, so the same layout powers both the annotated
  * "Email anatomy" page and the "Spot the Red Flags" game.
  */
+import { Paperclip } from "lucide-react";
 import type { MockEmail, Seg } from "@/lib/content";
 
 export type SegRenderer = (seg: Seg, key: string) => React.ReactNode;
@@ -48,7 +49,7 @@ export function EmailMock({ email, renderSeg = plain, renderCta, label }: {
         ))}
         {email.attachment && (
           <div className="inline-flex items-center gap-2 rounded-md border border-line bg-canvas px-2.5 py-1.5 text-[12.5px]">
-            <span aria-hidden>📎</span>
+            <Paperclip size={13} className="text-ink-muted" aria-hidden />
             {renderSeg(email.attachment, "attachment")}
           </div>
         )}

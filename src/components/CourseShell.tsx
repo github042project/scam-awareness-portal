@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Award, BookOpen, ChevronLeft, ChevronRight, CirclePlay, ClipboardCheck, Gamepad2, House, Lightbulb, MailSearch, ShieldCheck } from "lucide-react";
+import { BadgeCheck, ChevronLeft, ChevronRight, FileText, Info, Lightbulb, ListChecks, Mail, MonitorPlay, ShieldCheck, Target, type LucideIcon } from "lucide-react";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
 import { STEPS, isDone, isLocked, type StepKey } from "@/lib/steps";
@@ -17,14 +17,15 @@ import { Slide } from "./shell/Slide";
 import { BrandLogo } from "./BrandLogo";
 import { Mascot } from "./Mascot";
 
-export const STEP_ICONS: Record<StepKey, typeof House> = {
-  welcome: House,
-  anatomy: MailSearch,
-  video: CirclePlay,
-  lessons: BookOpen,
-  games: Gamepad2,
-  quiz: ClipboardCheck,
-  certificate: Award,
+/** One neutral, line-style icon per step — used in the sidebar and page headers. */
+export const STEP_ICONS: Record<StepKey, LucideIcon> = {
+  welcome: Info,
+  anatomy: Mail,
+  video: MonitorPlay,
+  lessons: FileText,
+  games: Target,
+  quiz: ListChecks,
+  certificate: BadgeCheck,
 };
 
 export const GAME_IDS = ["phish-or-legit", "spot-the-flags"] as const;
@@ -72,7 +73,7 @@ export function CourseShell({ children }: { children: React.ReactNode }) {
     if (s.key === "lessons") {
       item.children = lessons.map((l) => ({
         key: l.slug,
-        label: `${l.emoji} ${l.title}`,
+        label: l.title,
         href: `${base}/lessons?l=${l.slug}`,
         active: active && search.get("l") === l.slug,
         done: progress.lessons.includes(l.slug),
@@ -80,8 +81,8 @@ export function CourseShell({ children }: { children: React.ReactNode }) {
     }
     if (s.key === "games") {
       item.children = [
-        { key: GAME_IDS[0], label: `🃏 ${content.gamesPage.phishOrLegit.title}`, href: `${base}/games?g=${GAME_IDS[0]}`, active: active && activeGame === GAME_IDS[0], done: Boolean(progress.games[GAME_IDS[0]]) },
-        { key: GAME_IDS[1], label: `🚩 ${content.gamesPage.spotTheFlags.title}`, href: `${base}/games?g=${GAME_IDS[1]}`, active: active && activeGame === GAME_IDS[1], done: Boolean(progress.games[GAME_IDS[1]]) },
+        { key: GAME_IDS[0], label: content.gamesPage.phishOrLegit.title, href: `${base}/games?g=${GAME_IDS[0]}`, active: active && activeGame === GAME_IDS[0], done: Boolean(progress.games[GAME_IDS[0]]) },
+        { key: GAME_IDS[1], label: content.gamesPage.spotTheFlags.title, href: `${base}/games?g=${GAME_IDS[1]}`, active: active && activeGame === GAME_IDS[1], done: Boolean(progress.games[GAME_IDS[1]]) },
       ];
     }
     return item;
