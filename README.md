@@ -85,7 +85,7 @@ This is a UX control, not DRM. That's fine for awareness training.
 
 - Each recipient gets one `Employee` row with a random, unguessable `token`. Their email link is `https://<host>/t/<token>`.
 - The site never asks who you are. Every event is stored against the token.
-- `Employee.name` is optional and only for admin reference. The employee-facing pages never display it, and the dashboard table shows tokens only.
+- `Employee.name` is optional and only for admin reference. The employee-facing pages never display it; only the admin dashboard and PDF reports show it.
 - `POST /api/events` accepts only course events (`link_clicked`, `video_progress`, `video_completed`, `lesson_completed`, `game_played`, `quiz_passed`) with a short structured value (regex `^[a-z0-9:/.\-]{1,40}$`). Free text can't get in. `email_sent` and `phish_reported` come from the seed/import or from GoPhish, never from the browser.
 - Repeats are deduped (for example, a refresh doesn't log a second click).
 
@@ -114,7 +114,8 @@ Everything visual lives in **`src/config/brand.ts`**:
 - `logoPath`: drop the official logo in `public/brand/` and set the path. While it's `null`, a neutral text wordmark is shown. **No real logo is bundled.**
 - `companyName`, `securityTeam`, `reportEmail`, `reportButtonName`: names used in the copy.
 - `course.videoSrc`: the default is a short public-domain (CC0) placeholder clip. Put your video at `public/video/training.mp4` and set `"/video/training.mp4"`.
-- Font: `src/config/font.ts` (Next.js needs `next/font` in its own module). Swap `Poppins` for the brand font, or use `next/font/local` with a licensed `.woff2`.
+- Font: `src/config/font.ts` (Next.js needs `next/font` in its own module). The interface (course and admin) uses `Inter` (`consoleFont`); swap it for the brand font, or use `next/font/local` with a licensed `.woff2`.
+- Look and density: both the course and the admin share one compact frame (`src/components/shell/AppShell.tsx` + `CompactNav.tsx`). Sizes for buttons, fields, cards and the hover effects live in one commented "Compact density" block in `src/app/globals.css`.
 
 All course wording (lessons, quiz pool, game cards, the annotated emails) lives in
 `src/lib/content.ts`. The mascot ("Kavach", an original shield-detective) is pure SVG in
@@ -127,10 +128,21 @@ cookie. Only `ADMIN_PASSWORD` is required; with none set, admin login is disable
 
 Every number is computed when the page loads, from `Event` rows (`src/lib/stats.ts`). No counters are stored.
 
-- Headline cards: sent, clicked, click rate, course completed, completion rate (of clickers), reported, average best quiz score
-- Drop-off funnel: sent → clicked → video started → video completed → quiz passed
-- Click rate by department (bar) and clicks per day since send (line)
-- Employee table: filter by token, department, status and reported; CSV export of the filtered rows
+The dashboard shows **training results only**. Sent / clicked / reported figures belong to your
+phishing tool (for example GoPhish), so they are deliberately left out here. Only people who opened
+the training link are counted.
+
+- Headline cards: started training, completed, completion rate, still in progress, average quiz score, typical time to finish
+- "What this means": plain-language takeaways generated from the numbers
+- Donut charts: where trainees are now (stage) and quiz results (score bands)
+- Drop-off chart: how many people reached each step of the course
+- Completion by department, and a running total of started vs completed over time
+- Trainee table: search, filter by department and stage, CSV export
+- **PDF report per person:** the *PDF* button on each row downloads a one-person report (summary, course steps, lessons, activity log) from `/api/admin/report/<token>`. It is generated on the server and requires the admin login.
+- **Group PDF report:** the PDF buttons at the top right of the dashboard follow the campaign selector.
+  - *Group report* (`/api/admin/group-report?campaign=<id>`): headline numbers, the takeaways, both donut charts, the drop-off chart, completion by department and the full trainee list.
+  - *Group + every person* (`...&people=1`): the group report followed by every trainee's individual report in one file (about 2 pages per person).
+  - All PDF drawing lives in `src/lib/pdf-report.ts`; the takeaways and chart colours are shared with the dashboard through `src/lib/insights.ts`.
 - Campaign selector when there's more than one campaign
 
 ## Content editor (change text and video without code)
@@ -171,12 +183,10 @@ for (const t of timeline) {
 }
 ```
 
-**Option C: read GoPhish live alongside local events.** `buildDashboard()` in
-`src/lib/stats.ts` is a pure function of `(employees, events, sentAt)`. Fetch GoPhish
-results at request time, map them to the same `{ token, type, value, createdAt }` shape,
-concatenate them with the local course events, and pass them in. GoPhish supplies the top of the
-funnel (sent / clicked / reported), and this app supplies the learning half (video / lessons /
-games / quiz). No dashboard component changes are needed.
+**Option C: keep the two halves apart.** GoPhish keeps reporting sent / clicked / reported, and
+this app reports only the learning half (video / lessons / games / quiz). The dashboard already
+works this way: `buildDashboard()` in `src/lib/stats.ts` ignores `email_sent` and
+`phish_reported`, so imported GoPhish events never change the training numbers.
 
 In every option, keep the local `link_clicked` (landing-page visit). It still means "reached the
 training", even if GoPhish also records the click.
@@ -208,7 +218,10 @@ src/components/SeekLockedPlayer.tsx
 src/components/dashboard/Dashboard.tsx
 src/components/games/*      Phish or Legit · Spot the Red Flags
 src/app/t/[token]/*         course pages
-src/app/admin/*             login + dashboard
+src/app/admin/*             login, dashboard, content editor
+src/app/api/admin/report/*  per-person PDF report (admin only)
+src/app/api/admin/group-report  group PDF report, optionally with everyone's report
+src/lib/pdf-report.ts       PDF layouts (person + group)
 src/app/api/events          the only write endpoint
 ```
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import "./globals.css";
 import { brand } from "@/config/brand";
-import { brandFont } from "@/config/font";
+import { brandFont, consoleFont } from "@/config/font";
 
 export const metadata: Metadata = {
   title: `Security Awareness · ${brand.companyName}`,
@@ -31,7 +31,7 @@ const brandVars = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={brandFont.variable} style={brandVars}>
+    <html lang="en" className={`${brandFont.variable} ${consoleFont.variable}`} style={brandVars}>
       <body className="min-h-screen font-sans">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
           Skip to content

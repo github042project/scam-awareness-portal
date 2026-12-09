@@ -1,9 +1,11 @@
 "use client";
 /**
- * Two-column app frame used by the course AND the admin area:
- *   left  = dark sidebar (all navigation), fixed on desktop, a slide-in
- *           drawer on mobile;
- *   right = sticky top bar + the page content.
+ * Two-column app frame used by the course AND the admin console:
+ *   left  = 240px white sidebar (all navigation), fixed on desktop, a
+ *           slide-in drawer on mobile;
+ *   right = 48px sticky top bar + the page content.
+ * The `.compact` class turns on the density rules in globals.css
+ * (Inter 13px, small controls, flat cards).
  */
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -43,39 +45,39 @@ export function AppShell({ sidebar, topbar, footer, children }: {
 
   const hidden = !desktop && !open;
   return (
-    <div className="min-h-screen lg:pl-72">
+    <div className="compact min-h-screen lg:pl-60">
       <aside
         id="app-sidebar"
         aria-label="Sidebar"
         inert={hidden || undefined}
-        className={`sidebar no-print fixed inset-y-0 left-0 z-40 flex w-72 flex-col transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] lg:translate-x-0 ${
+        className={`no-print fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-line bg-surface transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] lg:translate-x-0 ${
           open ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
       >
         {!desktop && (
-          <button onClick={() => setOpen(false)} className="absolute right-3 top-4 rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white" aria-label="Close menu">
-            <X size={20} />
+          <button onClick={() => setOpen(false)} className="absolute right-2 top-2.5 rounded-md p-1.5 text-ink-muted hover:bg-canvas hover:text-ink" aria-label="Close menu">
+            <X size={16} />
           </button>
         )}
         {sidebar}
       </aside>
-      {open && !desktop && <div aria-hidden className="animate-fade fixed inset-0 z-30 bg-black/50 backdrop-blur-sm" onClick={() => setOpen(false)} />}
+      {open && !desktop && <div aria-hidden className="animate-fade fixed inset-0 z-30 bg-black/30" onClick={() => setOpen(false)} />}
 
       <div className="flex min-h-screen flex-col">
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/80 px-4 backdrop-blur-md sm:px-8">
+        <header className="no-print sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
           <button
             onClick={() => setOpen(true)}
-            className="-ml-1 rounded-lg p-2 text-ink hover:bg-canvas lg:hidden"
+            className="-ml-1 rounded-md p-1.5 text-ink hover:bg-canvas lg:hidden"
             aria-label="Open menu"
             aria-controls="app-sidebar"
             aria-expanded={open}
           >
-            <Menu size={22} />
+            <Menu size={18} />
           </button>
           {topbar}
         </header>
-        <main id="main" className="flex-1 overflow-x-clip px-4 py-6 sm:px-8 sm:py-8">
-          <div className="mx-auto max-w-6xl">{children}</div>
+        <main id="main" className="flex-1 overflow-x-clip px-4 py-5 sm:px-6">
+          <div className="mx-auto max-w-[1280px]">{children}</div>
         </main>
         {footer}
       </div>

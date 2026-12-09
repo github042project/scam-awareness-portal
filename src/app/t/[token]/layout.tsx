@@ -22,10 +22,10 @@ export default async function TokenLayout({ children, params }: { children: Reac
 
   if (!employee) {
     return (
-      <main id="main" className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 p-6 text-center">
+      <main id="main" className="compact mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
         <BrandLogo name={content.org.companyName} />
-        <Mascot mood="thinking" size={120} />
-        <h1 className="text-2xl font-bold">Hmm, this link doesn&apos;t look right</h1>
+        <Mascot mood="thinking" size={72} />
+        <h1 className="text-[17px] font-semibold">Hmm, this link doesn&apos;t look right</h1>
         <p className="text-ink-muted">
           The training link may be incomplete or expired. Please open it again from the original email, or contact{" "}
           {content.org.securityTeam}.

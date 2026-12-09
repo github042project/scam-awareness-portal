@@ -1,4 +1,8 @@
-/** Gradient banner at the top of each page: eyebrow, title, intro, icon. */
+/**
+ * Page header for course steps and admin pages: small eyebrow (with an
+ * optional 13px icon), 20px title, one-line description, and actions or a
+ * status on the right. Flat — no banner — so content starts high on the page.
+ */
 import type { LucideIcon } from "lucide-react";
 
 export function PageHeader({ eyebrow, title, intro, icon: Icon, aside }: {
@@ -9,23 +13,17 @@ export function PageHeader({ eyebrow, title, intro, icon: Icon, aside }: {
   aside?: React.ReactNode;
 }) {
   return (
-    <header className="hero-banner relative overflow-hidden rounded-3xl p-6 text-white shadow-xl shadow-brand/20 sm:p-8">
-      <div aria-hidden className="hero-grid pointer-events-none absolute inset-0" />
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 right-40 h-48 w-48 rounded-full bg-black/10 blur-2xl" />
-      <div className="relative flex flex-wrap items-center gap-5">
-        {Icon && (
-          <span className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur sm:grid" aria-hidden>
-            <Icon size={28} />
-          </span>
+    <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
+      <div className="min-w-0 flex-1 basis-72">
+        {eyebrow && (
+          <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+            {Icon && <Icon size={13} aria-hidden />} {eyebrow}
+          </p>
         )}
-        <div className="min-w-0 flex-1 basis-64">
-          {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white">{eyebrow}</p>}
-          <h1 className="mt-1 text-2xl font-bold leading-tight sm:text-3xl">{title}</h1>
-          {intro && <p className="mt-2 max-w-2xl text-[15px] text-white">{intro}</p>}
-        </div>
-        {aside && <div className="relative">{aside}</div>}
+        <h1 className="mt-0.5 text-xl font-semibold tracking-tight">{title}</h1>
+        {intro && <p className="mt-1 max-w-3xl text-[13px] text-ink-muted">{intro}</p>}
       </div>
+      {aside && <div className="flex flex-wrap items-center gap-2">{aside}</div>}
     </header>
   );
 }

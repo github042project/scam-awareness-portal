@@ -38,13 +38,13 @@ export default function AnatomyPage() {
         onClick={() => open(id)}
         aria-pressed={isActive}
         aria-label={`Red flag ${n}: ${email.flags[id].title}`}
-        className={`relative rounded px-0.5 text-left underline decoration-2 underline-offset-4 transition-colors ${
+        className={`relative rounded px-0.5 text-left underline decoration-2 underline-offset-4 transition-colors hover:bg-brand-soft ${
           isActive ? "bg-brand-soft decoration-brand" : seen.has(id) ? "decoration-brand/50" : "decoration-dashed decoration-brand"
         }`}
       >
         <span
           aria-hidden
-          className={`absolute -left-2 -top-3 grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold text-white ${
+          className={`absolute -left-2 -top-3 grid h-4 w-4 place-items-center rounded-full text-[10px] font-semibold text-white ${
             isActive ? "bg-brand" : seen.has(id) ? "bg-ink-muted" : "animate-pulse bg-brand"
           }`}
         >
@@ -68,14 +68,14 @@ export default function AnatomyPage() {
         intro={anatomy.intro}
         icon={MailSearch}
         aside={
-          <div className="rounded-2xl bg-white/15 px-4 py-3 text-center ring-1 ring-white/25 backdrop-blur">
-            <p className="text-2xl font-bold tabular-nums">{seen.size}/{flagIds.length}</p>
-            <p className="text-xs">red flags found</p>
+          <div className="rounded-md border border-line bg-surface px-3 py-1.5 text-center">
+            <p className="text-[15px] font-semibold leading-tight tabular-nums">{seen.size}/{flagIds.length}</p>
+            <p className="text-[11px] text-ink-muted">red flags found</p>
           </div>
         }
       />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="relative">
           <EmailMock
             email={email}
@@ -89,11 +89,11 @@ export default function AnatomyPage() {
                   onMouseLeave={() => setHoverUrl(null)}
                   onFocus={() => setHoverUrl(cta.realUrl)}
                   onBlur={() => setHoverUrl(null)}
-                  className="inline-block rounded-md bg-[#1a73e8] px-5 py-2.5 font-semibold text-white no-underline"
+                  className="inline-block rounded-md bg-[#1a73e8] px-4 py-2 text-[13px] font-medium text-white no-underline"
                 >
                   {cta.label}
                 </span>
-                <span className="mt-1 block text-xs text-ink-muted no-underline">Text says: {cta.shownUrl}</span>
+                <span className="mt-1 block text-[11.5px] text-ink-muted no-underline">Text says: {cta.shownUrl}</span>
                 </>
               );
               return cta.flag ? hotspot(cta.flag, button) : button;
@@ -102,42 +102,42 @@ export default function AnatomyPage() {
           {/* Fake browser status bar — shows the REAL link destination on hover */}
           <div aria-live="polite" className="pointer-events-none absolute bottom-2 left-2 max-w-[90%]">
             {email.cta && (hoverUrl || active === email.cta.flag) && (
-              <span className="rounded bg-ink px-2 py-1 font-mono text-xs text-white shadow">
+              <span className="rounded bg-ink px-2 py-1 font-mono text-[11px] text-white shadow">
                 ↳ real link: {email.cta.realUrl}
               </span>
             )}
           </div>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start" aria-label="Red flag explanation">
+        <aside className="space-y-3 lg:sticky lg:top-16 lg:self-start" aria-label="Red flag explanation">
           {flag && (
           <Slide index={idx} id={active} className="card overflow-hidden">
-          <div className="h-1.5 bg-line"><div className="h-full bg-brand transition-all duration-500" style={{ width: `${found}%` }} /></div>
-          <div className="p-5" aria-live="polite">
-            <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand font-bold text-white">
+          <div className="h-1 bg-line"><div className="h-full bg-brand transition-all duration-500" style={{ width: `${found}%` }} /></div>
+          <div className="p-4" aria-live="polite">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-[12px] font-semibold text-white">
                 {idx + 1}
               </span>
-              <h2 className="text-lg font-semibold">{flag.title}</h2>
+              <h2 className="text-[14px] font-semibold">{flag.title}</h2>
             </div>
-            <p className="mt-3 text-ink-muted">{flag.explain}</p>
-            <div className="mt-4 flex gap-2">
+            <p className="mt-2 text-ink-muted">{flag.explain}</p>
+            <div className="mt-3 flex gap-2">
               <button
-                className="btn-ghost px-3 py-1.5 text-sm"
+                className="btn-ghost"
                 onClick={() => open(flagIds[(idx - 1 + flagIds.length) % flagIds.length])}
               >
-                <ChevronLeft size={16} aria-hidden /> Prev
+                <ChevronLeft aria-hidden /> Prev
               </button>
-              <button className="btn-ghost px-3 py-1.5 text-sm" onClick={() => open(flagIds[(idx + 1) % flagIds.length])}>
-                Next flag <ChevronRight size={16} aria-hidden />
+              <button className="btn-ghost" onClick={() => open(flagIds[(idx + 1) % flagIds.length])}>
+                Next flag <ChevronRight aria-hidden />
               </button>
             </div>
           </div>
           </Slide>
           )}
-          <div className="card flex items-center gap-3 p-4">
-            <Mascot mood={allSeen ? "cheer" : "thinking"} size={52} />
-            <p className="text-sm">
+          <div className="card flex items-center gap-3 px-4 py-3">
+            <Mascot mood={allSeen ? "cheer" : "thinking"} size={36} />
+            <p>
               {allSeen ? (
                 <strong className="text-correct">All {flagIds.length} flags found — great eye!</strong>
               ) : (

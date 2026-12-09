@@ -45,15 +45,15 @@ export default function VideoPage() {
         icon={CirclePlay}
         aside={
           progress.videoDone ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-correct">
-              <CheckCircle2 size={18} aria-hidden /> Watched
+            <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-correct/25 bg-correct-soft px-2.5 text-[12px] font-medium text-correct">
+              <CheckCircle2 size={13} aria-hidden /> Watched
             </span>
           ) : null
         }
       />
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <section className="animate-rise">
-          <div className="overflow-hidden rounded-2xl shadow-2xl ring-1 ring-black/5">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_300px]">
+        <section>
+          <div>
             {ready && (
               <SeekLockedPlayer
                 // Remount (and reset resume data) if the admin swaps the video
@@ -70,17 +70,17 @@ export default function VideoPage() {
           </div>
         </section>
 
-        <aside className="card h-fit animate-rise p-5 [animation-delay:.1s]">
-          <div className="flex items-center gap-3">
-            <Mascot mood={progress.videoDone ? "cheer" : "thinking"} size={52} />
-            <h2 className="font-semibold">{progress.videoDone ? "Nice work!" : video.takeawaysTitle}</h2>
+        <aside className="card h-fit p-4">
+          <div className="flex items-center gap-2.5">
+            <Mascot mood={progress.videoDone ? "cheer" : "thinking"} size={36} />
+            <h2 className="text-[14px] font-semibold">{progress.videoDone ? "Nice work!" : video.takeawaysTitle}</h2>
           </div>
           {/* Text alternative for the video content (accessibility) */}
-          <ul className="stagger mt-4 space-y-3 text-sm">
+          <ul className="mt-3 divide-y divide-line">
             {video.takeaways.map((t, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-dark" aria-hidden>
-                  <Lightbulb size={13} />
+              <li key={i} className="-mx-2 flex gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-canvas">
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-brand-soft text-brand-dark" aria-hidden>
+                  <Lightbulb size={11} />
                 </span>
                 <span className="text-ink-muted">{t}</span>
               </li>

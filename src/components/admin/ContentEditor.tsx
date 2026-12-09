@@ -13,7 +13,6 @@ import { resetContentAction, saveContentAction } from "@/app/admin/content-actio
 import { PageHeader } from "../shell/PageHeader";
 import { Slide } from "../shell/Slide";
 import { FieldEditor } from "./FieldEditor";
-import { SECTION_ICONS } from "./sections";
 
 export function ContentEditor({ initial, defaults, updatedAt, section }: {
   initial: CourseContent;
@@ -75,28 +74,28 @@ export function ContentEditor({ initial, defaults, updatedAt, section }: {
   };
 
   const status = dirty ? (
-    <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-wrong">
-      <span className="h-2 w-2 animate-pulse rounded-full bg-wrong" aria-hidden /> Unsaved changes
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-wrong/25 bg-wrong-soft px-2.5 text-[12px] font-medium text-wrong">
+      <span className="h-1.5 w-1.5 rounded-full bg-wrong" aria-hidden /> Unsaved changes
     </span>
   ) : (
-    <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold ring-1 ring-white/25">
-      <CheckCircle2 size={16} aria-hidden />
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[12px] font-medium text-ink-muted">
+      <CheckCircle2 size={13} className="text-correct" aria-hidden />
       {savedAt ? `Saved ${new Date(savedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : "Using default content"}
     </span>
   );
 
   return (
     <div className="pb-28">
-      <PageHeader eyebrow="Content editor" title={meta.label} intro={meta.blurb} icon={SECTION_ICONS[section]} aside={status} />
+      <PageHeader eyebrow="Content editor" title={meta.label} intro={meta.blurb} aside={status} />
 
-      <Slide index={index} id={section} className="mt-6 space-y-6">
+      <Slide index={index} id={section} className="mt-4 space-y-3">
         {meta.keys.map((k) => {
           const node = contentSchema.fields[k];
           // Groups get a card heading; lists and single fields show their own label
           const title = node.t === "object" && node.label ? node.label : null;
           return (
-            <section key={k} className="card p-5 sm:p-6">
-              {title && <h2 className="mb-4 text-lg font-bold">{title}</h2>}
+            <section key={k} className="card p-4">
+              {title && <h2 className="mb-3 border-b border-line pb-2 text-[14px] font-semibold">{title}</h2>}
               <FieldEditor
                 node={node}
                 value={content[k]}
@@ -107,36 +106,36 @@ export function ContentEditor({ initial, defaults, updatedAt, section }: {
           );
         })}
 
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <button type="button" className="btn-ghost px-4 py-2 text-sm" onClick={resetSection}>
-            <RotateCcw size={16} aria-hidden /> Restore this section&apos;s defaults
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" className="btn-ghost" onClick={resetSection}>
+            <RotateCcw aria-hidden /> Restore this section&apos;s defaults
           </button>
           {section === "general" && (
-            <button type="button" className="btn-ghost px-4 py-2 text-sm text-wrong" onClick={resetAll} disabled={pending}>
-              <TriangleAlert size={16} aria-hidden /> Reset all content
+            <button type="button" className="btn-ghost text-wrong" onClick={resetAll} disabled={pending}>
+              <TriangleAlert aria-hidden /> Reset all content
             </button>
           )}
         </div>
       </Slide>
 
       {/* Sticky save bar */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-20 lg:left-72">
-        <div className="mx-auto max-w-6xl px-4 pb-4 sm:px-8">
+      <div className="no-print fixed inset-x-0 bottom-0 z-20 lg:left-60">
+        <div className="mx-auto max-w-[1280px] px-4 pb-3 sm:px-6">
           <div
-            className={`flex flex-wrap items-center gap-3 rounded-2xl border bg-surface/95 px-4 py-3 shadow-2xl backdrop-blur transition-all duration-300 ${
+            className={`flex flex-wrap items-center gap-2 rounded-lg border bg-surface px-3 py-2 shadow-lg transition-all duration-300 ${
               dirty || message ? "translate-y-0 border-line opacity-100" : "pointer-events-none translate-y-6 border-transparent opacity-0"
             }`}
           >
-            <p role="status" className={`flex-1 text-sm font-medium ${message ? (message.ok ? "text-correct" : "text-wrong") : "text-ink-muted"}`}>
+            <p role="status" className={`flex-1 text-[12.5px] font-medium ${message ? (message.ok ? "text-correct" : "text-wrong") : "text-ink-muted"}`}>
               {message?.text ?? "You have unsaved changes."}
             </p>
             {dirty && (
               <>
-                <button type="button" className="btn-ghost px-4 py-2 text-sm" onClick={() => setContent(saved)} disabled={pending}>
-                  <Undo2 size={16} aria-hidden /> Discard
+                <button type="button" className="btn-ghost" onClick={() => setContent(saved)} disabled={pending}>
+                  <Undo2 aria-hidden /> Discard
                 </button>
-                <button type="button" className="btn-primary px-5 py-2 text-sm" onClick={save} disabled={pending}>
-                  <Save size={16} aria-hidden /> {pending ? "Saving…" : "Save changes"}
+                <button type="button" className="btn-primary" onClick={save} disabled={pending}>
+                  <Save aria-hidden /> {pending ? "Saving…" : "Save changes"}
                 </button>
               </>
             )}

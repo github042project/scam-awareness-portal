@@ -9,16 +9,16 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const { org } = await getContent();
   return (
-    <main id="main" className="grid min-h-screen place-items-center p-6">
-      <div className="card animate-rise flex max-w-xl flex-col items-center gap-5 p-10 text-center shadow-xl">
+    <main id="main" className="compact grid min-h-screen place-items-center p-6">
+      <div className="card flex max-w-md flex-col items-center gap-3 p-7 text-center">
         <BrandLogo name={org.companyName} />
-        <Mascot mood="happy" size={140} className="animate-float" />
-        <h1 className="text-3xl font-bold">Security Awareness Academy</h1>
+        <Mascot mood="happy" size={80} />
+        <h1 className="text-xl font-semibold tracking-tight">Security Awareness Academy</h1>
         <p className="text-ink-muted">
           This site hosts {org.securityTeam}&apos;s phishing-awareness course. Please use the personal link from your
           training email to begin.
         </p>
-        <Link href="/admin" className="text-sm font-medium text-brand underline-offset-4 hover:underline">
+        <Link href="/admin" className="text-[12.5px] font-medium text-brand-dark underline-offset-4 hover:underline">
           Admin dashboard →
         </Link>
       </div>

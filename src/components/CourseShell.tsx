@@ -12,7 +12,7 @@ import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
 import { STEPS, isDone, isLocked, type StepKey } from "@/lib/steps";
 import { AppShell } from "./shell/AppShell";
-import { SideNav, type NavItem } from "./shell/SideNav";
+import { CompactNav, type CompactNavItem } from "./shell/CompactNav";
 import { Slide } from "./shell/Slide";
 import { BrandLogo } from "./BrandLogo";
 import { Mascot } from "./Mascot";
@@ -56,9 +56,9 @@ export function CourseShell({ children }: { children: React.ReactNode }) {
   };
 
   const activeGame = search.get("g") ?? GAME_IDS[0];
-  const items: NavItem[] = STEPS.map((s, i) => {
+  const items: CompactNavItem[] = STEPS.map((s, i) => {
     const active = i === currentIndex;
-    const item: NavItem = {
+    const item: CompactNavItem = {
       key: s.key,
       label: s.key === "welcome" ? "Welcome" : `${i}. ${s.label}`,
       href: base + s.path,
@@ -88,32 +88,34 @@ export function CourseShell({ children }: { children: React.ReactNode }) {
   });
 
   const sidebar = (
-    <div className="flex h-full flex-col overflow-y-auto">
-      <div className="flex h-16 shrink-0 items-center px-5">
+    <div className="flex h-full flex-col overflow-y-auto px-3 pb-3">
+      <div className="flex h-12 shrink-0 items-center px-1.5">
         <Link href={base} aria-label="Course home">
-          <BrandLogo name={content.org.companyName} tone="light" />
+          <BrandLogo name={content.org.companyName} />
         </Link>
       </div>
 
-      <div className="mx-4 mt-2 flex items-center gap-4 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
-        <ProgressRing pct={pct} />
-        <div>
-          <p className="text-sm font-semibold text-white">Your progress</p>
-          <p className="text-xs text-white/65">
-            {doneCount} of {counted.length} steps complete
-          </p>
+      {/* Progress summary */}
+      <div className="mt-2 rounded-lg border border-line bg-canvas px-3 py-2.5" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Course progress">
+        <div className="flex items-baseline justify-between text-[12px]">
+          <span className="font-semibold">Your progress</span>
+          <span className="font-semibold tabular-nums">{pct}%</span>
         </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+          <div className="h-full rounded-full bg-brand transition-all duration-700" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-1.5 text-[11px] text-ink-muted">{doneCount} of {counted.length} steps complete</p>
       </div>
 
-      <p className="mt-6 px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">Course</p>
-      <div className="mt-2 px-3">
-        <SideNav items={items} label="Course steps" />
+      <p className="mt-4 px-2.5 text-[11px] font-medium uppercase tracking-wider text-ink-muted">Course</p>
+      <div className="mt-1">
+        <CompactNav items={items} label="Course steps" />
       </div>
 
-      <div className="mt-auto p-4">
+      <div className="mt-auto space-y-2 pt-4">
         <TipCard tips={content.video.takeaways} />
-        <p className="mt-3 flex items-start gap-2 px-1 text-[11px] leading-relaxed text-white/55">
-          <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden />
+        <p className="flex items-start gap-1.5 px-1 text-[11px] leading-snug text-ink-muted">
+          <ShieldCheck size={13} className="mt-px shrink-0 text-correct" aria-hidden />
           Never asks for passwords, OTPs or personal data.
         </p>
       </div>
@@ -124,28 +126,29 @@ export function CourseShell({ children }: { children: React.ReactNode }) {
   const next = STEPS[currentIndex + 1];
   const topbar = (
     <div className="flex min-w-0 flex-1 items-center justify-between gap-4">
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-ink-muted">
-          {current.key === "welcome" ? "Phishing awareness course" : `Step ${currentIndex} of ${STEPS.length - 1}`}
-        </p>
-        <p className="truncate font-semibold">{current.label}</p>
-      </div>
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
+        <span className="hidden text-ink-muted sm:inline">Phishing awareness</span>
+        <ChevronRight size={13} className="hidden text-ink-muted sm:block" aria-hidden />
+        <span className="truncate font-medium" aria-current="page">
+          {current.key === "welcome" ? "Welcome" : `Step ${currentIndex} of ${STEPS.length - 1} · ${current.label}`}
+        </span>
+      </nav>
       <div className="flex items-center gap-3">
         <div className="hidden items-center gap-2 sm:flex" aria-hidden>
-          <div className="h-2 w-32 overflow-hidden rounded-full bg-line">
-            <div className="h-full rounded-full bg-gradient-to-r from-brand to-brand-dark transition-all duration-700" style={{ width: `${pct}%` }} />
+          <div className="h-1.5 w-28 overflow-hidden rounded-full bg-line">
+            <div className="h-full rounded-full bg-brand transition-all duration-700" style={{ width: `${pct}%` }} />
           </div>
-          <span className="w-10 text-sm font-semibold tabular-nums">{pct}%</span>
+          <span className="w-8 text-[12px] font-medium tabular-nums text-ink-muted">{pct}%</span>
         </div>
         <div className="flex gap-1">
           {prev ? (
-            <Link href={base + prev.path} className="grid h-9 w-9 place-items-center rounded-full border border-line hover:bg-canvas" aria-label={`Previous: ${prev.label}`}>
-              <ChevronLeft size={18} />
+            <Link href={base + prev.path} className="grid h-7 w-7 place-items-center rounded-md border border-line text-ink-muted transition-colors hover:border-ink/25 hover:bg-canvas hover:text-ink" aria-label={`Previous: ${prev.label}`}>
+              <ChevronLeft size={15} />
             </Link>
           ) : null}
           {next && !isLocked(next.key, progress) ? (
-            <Link href={base + next.path} className="grid h-9 w-9 place-items-center rounded-full bg-brand text-white hover:bg-brand-dark" aria-label={`Next: ${next.label}`}>
-              <ChevronRight size={18} />
+            <Link href={base + next.path} className="inline-flex h-7 items-center gap-1 rounded-md bg-ink px-2.5 text-[12px] font-medium text-white transition-colors hover:bg-black" aria-label={`Next: ${next.label}`}>
+              Next <ChevronRight size={14} aria-hidden />
             </Link>
           ) : null}
         </div>
@@ -154,20 +157,20 @@ export function CourseShell({ children }: { children: React.ReactNode }) {
   );
 
   const footer = (
-    <footer className="no-print border-t border-line px-4 py-4 text-center text-xs text-ink-muted sm:px-8">{content.footer}</footer>
+    <footer className="no-print border-t border-line bg-surface px-4 py-3 text-center text-[11.5px] text-ink-muted sm:px-6">{content.footer}</footer>
   );
 
   return (
     <AppShell sidebar={sidebar} topbar={topbar} footer={footer}>
       <Slide index={currentIndex} id={current.key}>
         {blocked ? (
-          <div className="card mx-auto max-w-md p-10 text-center">
-            <Mascot mood="thinking" size={110} className="mx-auto" />
-            <h1 className="mt-4 text-2xl font-bold">Not so fast, detective 🕵️</h1>
-            <p className="mt-2 text-ink-muted">
+          <div className="card mx-auto max-w-sm p-6 text-center">
+            <Mascot mood="thinking" size={72} className="mx-auto" />
+            <h1 className="mt-3 text-[17px] font-semibold">This step is locked</h1>
+            <p className="mt-1 text-ink-muted">
               {current.key === "certificate" ? "Pass the quiz to unlock your certificate." : "Finish the video first to unlock this step."}
             </p>
-            <Link href={base + (current.key === "certificate" ? "/quiz" : "/video")} className="btn-primary mt-6">
+            <Link href={base + (current.key === "certificate" ? "/quiz" : "/video")} className="btn-primary mt-4">
               {current.key === "certificate" ? "Go to the quiz" : "Go to the video"}
             </Link>
           </div>
@@ -176,24 +179,6 @@ export function CourseShell({ children }: { children: React.ReactNode }) {
         )}
       </Slide>
     </AppShell>
-  );
-}
-
-function ProgressRing({ pct }: { pct: number }) {
-  const r = 22;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="relative h-14 w-14 shrink-0" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Course progress">
-      <svg viewBox="0 0 56 56" className="h-full w-full -rotate-90" aria-hidden>
-        <circle cx="28" cy="28" r={r} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="5" />
-        <circle
-          cx="28" cy="28" r={r} fill="none" stroke="var(--brand-primary)" strokeWidth="5" strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c - (pct / 100) * c}
-          style={{ transition: "stroke-dashoffset .8s cubic-bezier(.22,1,.36,1)" }}
-        />
-      </svg>
-      <span className="absolute inset-0 grid place-items-center text-sm font-bold text-white tabular-nums">{pct}%</span>
-    </div>
   );
 }
 
@@ -207,12 +192,11 @@ function TipCard({ tips }: { tips: string[] }) {
   }, [tips.length]);
   if (!tips.length) return null;
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-brand-dark p-4 text-white">
-      <div aria-hidden className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/10" />
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider">
-        <Lightbulb size={14} aria-hidden /> Quick tip
+    <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+        <Lightbulb size={12} className="text-brand" aria-hidden /> Quick tip
       </p>
-      <p key={i} className="animate-fade mt-2 min-h-[3.75rem] text-[13px] leading-snug">
+      <p key={i} className="animate-fade mt-1 min-h-[3rem] text-[12px] leading-snug">
         {tips[i % tips.length]}
       </p>
     </div>
@@ -230,24 +214,24 @@ export function StepNav({ prev, next, nextDisabled, nextLabel = "Next", hint }: 
   const { token } = useCourse();
   const base = `/t/${token}`;
   return (
-    <div className="no-print mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
+    <div className="no-print mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
       {prev !== undefined ? (
         <Link href={base + prev} className="btn-ghost">
-          <ChevronLeft size={18} aria-hidden /> Back
+          <ChevronLeft aria-hidden /> Back
         </Link>
       ) : (
         <span />
       )}
       <div className="flex items-center gap-3">
-        {hint && <span className="text-sm text-ink-muted">{hint}</span>}
+        {hint && <span className="text-[12px] text-ink-muted">{hint}</span>}
         {next !== undefined &&
           (nextDisabled ? (
             <button className="btn-primary" disabled aria-disabled="true">
-              {nextLabel} <ChevronRight size={18} aria-hidden />
+              {nextLabel} <ChevronRight aria-hidden />
             </button>
           ) : (
             <Link href={base + next} className="btn-primary group">
-              {nextLabel} <ChevronRight size={18} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+              {nextLabel} <ChevronRight aria-hidden className="transition-transform group-hover:translate-x-0.5" />
             </Link>
           ))}
       </div>

@@ -1,24 +1,26 @@
 import { brand } from "@/config/brand";
 
 /**
- * Renders the logo from brand.logoPath, or a neutral wordmark placeholder.
- * `name` lets the admin-edited company name override the brand-kit default;
- * `tone="light"` is for dark backgrounds (the sidebar).
+ * Compact wordmark: the logo from brand.logoPath, or a neutral placeholder
+ * (24px initial tile + company name). `name` lets the admin-edited company
+ * name override the brand-kit default; `tag` adds a small outlined label
+ * next to it (e.g. "Admin").
  */
-export function BrandLogo({ className = "", name = brand.companyName, tone = "dark" }: { className?: string; name?: string; tone?: "dark" | "light" }) {
-  if (brand.logoPath) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={brand.logoPath} alt={brand.logoAlt} className={`h-8 w-auto ${className}`} />;
-  }
+export function BrandLogo({ className = "", name = brand.companyName, tag }: { className?: string; name?: string; tag?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 font-bold ${tone === "light" ? "text-white" : "text-ink"} ${className}`}>
-      <span aria-hidden className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-dark text-base text-white shadow-lg shadow-brand/30">
-        {name.charAt(0)}
-      </span>
-      <span className="leading-tight">
-        {name}
-        <span className={`block text-xs font-medium ${tone === "light" ? "text-white/60" : "text-ink-muted"}`}>Security Academy</span>
-      </span>
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      {brand.logoPath ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={brand.logoPath} alt={brand.logoAlt} className="h-6 w-auto" />
+      ) : (
+        <>
+          <span aria-hidden className="grid h-6 w-6 place-items-center rounded-md bg-brand text-[12px] font-bold text-white">
+            {name.charAt(0)}
+          </span>
+          <span className="text-[15px] font-semibold tracking-tight text-ink">{name}</span>
+        </>
+      )}
+      {tag && <span className="rounded border border-line px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-ink-muted">{tag}</span>}
     </span>
   );
 }

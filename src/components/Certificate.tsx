@@ -98,8 +98,8 @@ export function Certificate({ score, date }: { score: number; date: string }) {
       </div>
 
       {/* Deliberately NOT a <form>: nothing here is ever submitted */}
-      <div className="no-print card mx-auto mt-6 max-w-md p-5">
-        <label htmlFor="cert-name" className="block text-sm font-semibold">
+      <div className="no-print card mx-auto mt-4 max-w-md p-4">
+        <label htmlFor="cert-name" className="block text-[12px] font-medium">
           Name on certificate
         </label>
         <input
@@ -111,32 +111,32 @@ export function Certificate({ score, date }: { score: number; date: string }) {
           autoComplete="off"
           spellCheck={false}
           placeholder="e.g. Priya Sharma"
-          className="mt-1 w-full rounded-xl border border-line bg-surface px-4 py-3 text-lg outline-none focus:border-brand"
+          className="field mt-1"
           aria-describedby="cert-name-note"
         />
-        <p id="cert-name-note" className="mt-1 text-xs text-ink-muted">
+        <p id="cert-name-note" className="mt-1 text-[11.5px] text-ink-muted">
           <Lock size={12} className="mr-1 inline" aria-hidden />Stays on your device — your name is never sent or saved.
         </p>
       </div>
 
       {/* On-screen preview (also what gets printed) */}
-      <section aria-label="Certificate preview" className="animate-rise mt-8 rounded-2xl border-[10px] border-brand bg-white p-3 shadow-2xl">
-        <div className="rounded-lg border-2 border-line px-6 py-10 text-center sm:px-12">
+      <section aria-label="Certificate preview" className="animate-rise mt-4 rounded-[10px] border border-line bg-white p-2.5 shadow-sm">
+        <div className="rounded-md border-2 border-brand/80 px-6 py-8 text-center outline outline-1 outline-offset-[-7px] outline-brand/30 sm:px-12">
           <div ref={mascotRef} className="flex justify-center">
-            <Mascot mood="cheer" size={90} />
+            <Mascot mood="cheer" size={64} />
           </div>
-          <p className="mt-3 text-sm font-semibold tracking-widest text-brand">{org.companyName.toUpperCase()} SECURITY ACADEMY</p>
-          <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Certificate of Completion</h2>
-          <p className="mt-5 text-ink-muted">This certifies that</p>
-          <p className={`mx-auto mt-2 max-w-xl break-words border-b-4 border-brand pb-2 text-3xl font-bold sm:text-5xl ${name.trim() ? "" : "text-ink-muted/60"}`}>
+          <p className="mt-3 text-[11px] font-semibold tracking-[0.2em] text-brand">{org.companyName.toUpperCase()} SECURITY ACADEMY</p>
+          <h2 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">Certificate of Completion</h2>
+          <p className="mt-4 text-ink-muted">This certifies that</p>
+          <p className={`mx-auto mt-2 max-w-xl break-words border-b-2 border-brand pb-1.5 text-2xl font-semibold tracking-tight sm:text-4xl ${name.trim() ? "" : "text-ink-muted/60"}`}>
             {displayName}
           </p>
-          <p className="mt-5 text-ink-muted">
+          <p className="mt-4 text-ink-muted">
             has successfully completed the {cert.courseName}
             <br />
             with a quiz score of <strong className="text-ink">{score}%</strong>
           </p>
-          <div className="mt-10 grid grid-cols-2 gap-6 text-sm">
+          <div className="mt-8 grid grid-cols-2 gap-6 text-[12.5px]">
             <div>
               <p className="font-semibold">{prettyDate}</p>
               <p className="text-ink-muted">Date</p>
@@ -149,15 +149,15 @@ export function Certificate({ score, date }: { score: number; date: string }) {
         </div>
       </section>
 
-      <div className="no-print mt-6 flex flex-wrap justify-center gap-3">
-        <button className="btn-primary px-7 py-3" onClick={download} disabled={!name.trim()}>
-          <Download size={18} aria-hidden /> Download PNG
+      <div className="no-print mt-4 flex flex-wrap justify-center gap-2">
+        <button className="btn-primary" onClick={download} disabled={!name.trim()}>
+          <Download aria-hidden /> Download PNG
         </button>
-        <button className="btn-ghost px-7 py-3" onClick={() => window.print()} disabled={!name.trim()}>
-          <Printer size={18} aria-hidden /> Print / Save as PDF
+        <button className="btn-ghost" onClick={() => window.print()} disabled={!name.trim()}>
+          <Printer aria-hidden /> Print / Save as PDF
         </button>
       </div>
-      {!name.trim() && <p className="no-print mt-2 text-center text-sm text-ink-muted">Enter a name to enable download.</p>}
+      {!name.trim() && <p className="no-print mt-2 text-center text-[12px] text-ink-muted">Enter a name to enable download.</p>}
     </div>
   );
 }

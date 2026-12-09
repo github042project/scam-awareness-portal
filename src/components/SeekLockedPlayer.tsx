@@ -281,7 +281,7 @@ export function SeekLockedPlayer({ src, title, poster, storageKey, initiallyComp
         tabIndex={0}
         onKeyDown={onWrapKey}
         aria-label={`Video player: ${title}. Press space to play or pause.`}
-        className={`group relative overflow-hidden rounded-2xl bg-black ${fullscreen ? "flex h-full flex-col justify-center" : ""}`}
+        className={`group relative overflow-hidden rounded-[10px] bg-black ${fullscreen ? "flex h-full flex-col justify-center" : ""}`}
       >
         <video
           ref={videoRef}
@@ -304,7 +304,7 @@ export function SeekLockedPlayer({ src, title, poster, storageKey, initiallyComp
         {!playing && !error && (
           <button
             onClick={togglePlay}
-            className="absolute inset-0 m-auto grid h-20 w-20 place-items-center rounded-full bg-brand text-3xl text-white shadow-lg transition-transform hover:scale-105"
+            className="absolute inset-0 m-auto grid h-14 w-14 place-items-center rounded-full bg-brand text-xl text-white shadow-lg transition-transform hover:scale-105"
             aria-label={time > 0 ? "Resume video" : "Play video"}
           >
             ▶
@@ -321,7 +321,7 @@ export function SeekLockedPlayer({ src, title, poster, storageKey, initiallyComp
 
         {/* Toast notice (snap-back, tab-switch pause, ...) */}
         <div aria-live="polite" className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
-          {notice && <span className="animate-pop rounded-full bg-white/95 px-4 py-2 text-sm font-medium text-ink shadow">{notice}</span>}
+          {notice && <span className="animate-pop rounded-md bg-white/95 px-3 py-1.5 text-[12px] font-medium text-ink shadow">{notice}</span>}
         </div>
 
         {/* Control bar */}
@@ -352,7 +352,7 @@ export function SeekLockedPlayer({ src, title, poster, storageKey, initiallyComp
             <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-brand" style={{ left: pct(time) }} />
           </div>
 
-          <div className="flex items-center gap-1 text-sm sm:gap-2">
+          <div className="flex items-center gap-1 text-[12px] sm:gap-2">
             <button onClick={togglePlay} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={playing ? "Pause" : "Play"}>
               {playing ? "❚❚" : "▶"}
             </button>
@@ -363,7 +363,7 @@ export function SeekLockedPlayer({ src, title, poster, storageKey, initiallyComp
               {fmt(time)} / {fmt(duration)}
             </span>
             <span className="ml-auto" />
-            {!completed && <span className="hidden rounded-full bg-white/15 px-2 py-0.5 text-xs sm:inline">🔒 Forward skip locked</span>}
+            {!completed && <span className="hidden rounded bg-white/15 px-1.5 py-0.5 text-[11px] sm:inline">🔒 Forward skip locked</span>}
             <button onClick={() => setMuted((m) => !m)} className="rounded-full px-2 py-1 hover:bg-white/15" aria-label={muted ? "Unmute" : "Mute"} aria-pressed={muted}>
               {muted ? "🔇" : "🔊"}
             </button>
@@ -376,10 +376,10 @@ export function SeekLockedPlayer({ src, title, poster, storageKey, initiallyComp
 
       {/* Progress summary under the player */}
       <div className="flex items-center gap-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Video watched" aria-valuenow={watchedPct} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Video watched" aria-valuenow={watchedPct} aria-valuemin={0} aria-valuemax={100}>
           <div className={`h-full rounded-full transition-all ${completed ? "bg-correct" : "bg-brand"}`} style={{ width: `${completed ? 100 : watchedPct}%` }} />
         </div>
-        <span className={`text-sm font-semibold ${completed ? "text-correct" : ""}`}>{completed ? "✓ Watched" : `${watchedPct}% watched`}</span>
+        <span className={`text-[12px] font-medium tabular-nums ${completed ? "text-correct" : "text-ink-muted"}`}>{completed ? "✓ Watched" : `${watchedPct}% watched`}</span>
       </div>
     </div>
   );

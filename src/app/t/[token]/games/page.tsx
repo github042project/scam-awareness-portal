@@ -34,7 +34,7 @@ export default function GamesPage() {
     <div>
       <PageHeader eyebrow="Step 4 · Games" title={gamesPage.title} intro={gamesPage.intro} icon={Gamepad2} />
 
-      <div role="tablist" aria-label="Games" className="stagger mt-6 grid gap-4 sm:grid-cols-2">
+      <div role="tablist" aria-label="Games" className="mt-4 grid gap-3 sm:grid-cols-2">
         {games.map((g) => {
           const best = progress.games[g.id];
           const selected = active === g.id;
@@ -47,21 +47,21 @@ export default function GamesPage() {
               id={`tab-${g.id}`}
               aria-selected={selected}
               aria-controls={`panel-${g.id}`}
-              className={`card relative flex items-center gap-4 overflow-hidden p-5 text-left transition-all duration-300 ${
-                selected ? "ring-2 ring-brand shadow-lg" : "card-hover"
+              className={`card relative flex items-center gap-3 overflow-hidden px-4 py-3 text-left ${
+                selected ? "!border-brand/50 bg-brand-soft/40" : "card-hover"
               }`}
             >
-              {selected && <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-brand" />}
-              <span aria-hidden className={`grid h-14 w-14 place-items-center rounded-2xl text-3xl transition-colors ${selected ? "bg-brand text-white" : "bg-brand-soft"}`}>
+              {selected && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-brand" />}
+              <span aria-hidden className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface text-lg">
                 {g.emoji}
               </span>
               <span className="flex-1">
-                <span className="block text-lg font-semibold">{g.title}</span>
-                <span className="block text-sm text-ink-muted">{g.blurb}</span>
+                <span className="block text-[14px] font-semibold">{g.title}</span>
+                <span className="block text-[12px] text-ink-muted">{g.blurb}</span>
               </span>
               {best && (
-                <span className="flex items-center gap-1 rounded-full bg-correct-soft px-2.5 py-1 text-xs font-semibold text-correct">
-                  <Trophy size={13} aria-hidden /> {best}
+                <span className="flex items-center gap-1 rounded-md border border-correct/25 bg-correct-soft px-1.5 py-0.5 text-[11px] font-medium text-correct">
+                  <Trophy size={11} aria-hidden /> {best}
                 </span>
               )}
             </Link>
@@ -69,8 +69,8 @@ export default function GamesPage() {
         })}
       </div>
 
-      <Slide index={GAME_IDS.indexOf(active)} id={active} className="mt-6">
-        <section role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`} className="card p-5 sm:p-8">
+      <Slide index={GAME_IDS.indexOf(active)} id={active} className="mt-3">
+        <section role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`} className="card p-4 sm:p-5">
           {active === GAME_IDS[0] ? (
             <PhishOrLegitGame onFinish={finished(GAME_IDS[0])} />
           ) : (

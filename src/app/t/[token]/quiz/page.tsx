@@ -75,18 +75,18 @@ export default function QuizPage() {
   if (finished) {
     const wrong = questions.map((qq, n) => ({ qq, a: answers[n] })).filter(({ qq, a }) => a !== qq.answer);
     return (
-      <div className="card mx-auto max-w-2xl animate-rise p-6 text-center sm:p-10">
+      <div className="card mx-auto max-w-2xl animate-rise p-6 text-center">
         {passed && <Confetti />}
-        <Mascot mood={passed ? "cheer" : "oops"} size={130} className="mx-auto" />
-        <h1 className="mt-4 text-3xl font-bold">{passed ? "You passed! 🎉" : "So close — let's try again"}</h1>
-        <p className="mt-2 text-lg">
+        <Mascot mood={passed ? "cheer" : "oops"} size={76} className="mx-auto" />
+        <h1 className="mt-3 text-xl font-semibold tracking-tight">{passed ? "You passed" : "So close — let's try again"}</h1>
+        <p className="mt-1 text-[14px]">
           You scored <strong className={passed ? "text-correct" : "text-wrong"}>{score}%</strong> ({correctCount}/{questions.length}). Pass mark is {passMark}%.
         </p>
         {wrong.length > 0 && (
-          <div className="mt-6 space-y-3 text-left">
-            <h2 className="font-semibold">Quick review</h2>
+          <div className="mt-5 space-y-2 text-left">
+            <h2 className="text-[14px] font-semibold">Quick review</h2>
             {wrong.map(({ qq, a }) => (
-              <div key={qq.id} className="rounded-xl border border-wrong/30 bg-wrong-soft p-4 text-sm">
+              <div key={qq.id} className="rounded-lg border border-wrong/25 bg-wrong-soft px-3 py-2.5 text-[12.5px]">
                 <p className="font-semibold">{qq.q}</p>
                 <p className="mt-1">
                   You said: <span className="text-wrong">{qq.options[a]}</span> · Answer: <span className="font-semibold text-correct">{qq.options[qq.answer]}</span>
@@ -96,16 +96,16 @@ export default function QuizPage() {
             ))}
           </div>
         )}
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
           {passed ? (
             saving ? (
-              <span className="btn-primary px-7 py-3 opacity-60">Saving your result…</span>
+              <span className="btn-primary opacity-60">Saving your result…</span>
             ) : (
-              <Link href={`/t/${token}/certificate`} className="btn-primary px-7 py-3">Get your certificate →</Link>
+              <Link href={`/t/${token}/certificate`} className="btn-primary">Get your certificate →</Link>
             )
           ) : (
             <>
-              <button onClick={start} className="btn-primary px-7 py-3">Retry with new questions</button>
+              <button onClick={start} className="btn-primary">Retry with new questions</button>
               <Link href={`/t/${token}/lessons`} className="btn-ghost">Review lessons</Link>
             </>
           )}
@@ -119,26 +119,26 @@ export default function QuizPage() {
     <div>
     <PageHeader eyebrow="Step 5 · Quiz" title={quizPage.title} intro={quizPage.intro} icon={ClipboardCheck}
       aside={
-        <div className="rounded-2xl bg-white/15 px-4 py-3 text-center ring-1 ring-white/25 backdrop-blur">
-          <p className="text-2xl font-bold tabular-nums">{i + 1}<span className="text-base font-medium">/{questions.length}</span></p>
-          <p className="text-xs">question</p>
+        <div className="rounded-md border border-line bg-surface px-3 py-1.5 text-center">
+          <p className="text-[15px] font-semibold leading-tight tabular-nums">{i + 1}<span className="text-[12px] font-normal text-ink-muted">/{questions.length}</span></p>
+          <p className="text-[11px] text-ink-muted">question</p>
         </div>
       }
     />
-    <div className="mx-auto mt-6 max-w-3xl">
-      <div className="flex items-center justify-between text-sm text-ink-muted">
+    <div className="mx-auto mt-4 max-w-3xl">
+      <div className="flex items-center justify-between text-[12px] text-ink-muted">
         <span>Question {i + 1} of {questions.length}</span>
         <span>{progress.quizPassed ? `Best: ${progress.quizBest}% ✓` : `Pass mark ${passMark}%`}</span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Quiz progress" aria-valuenow={i + 1} aria-valuemin={1} aria-valuemax={questions.length}>
+      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Quiz progress" aria-valuenow={i + 1} aria-valuemin={1} aria-valuemax={questions.length}>
         <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${((i + (picked !== null ? 1 : 0)) / questions.length) * 100}%` }} />
       </div>
 
-      <Slide index={i} id={q.id + i} className="mt-6">
-      <fieldset className="card p-6 shadow-lg sm:p-8">
+      <Slide index={i} id={q.id + i} className="mt-3">
+      <fieldset className="card p-5">
         <legend className="sr-only">Question {i + 1}</legend>
-        <h1 className="text-xl font-semibold leading-snug">{q.q}</h1>
-        <div className="mt-5 grid gap-2" role="radiogroup" aria-label="Answer options">
+        <h1 className="text-[16px] font-semibold leading-snug">{q.q}</h1>
+        <div className="mt-4 grid gap-1.5" role="radiogroup" aria-label="Answer options">
           {q.options.map((opt, n) => {
             const state =
               picked === null ? "idle" : n === q.answer ? "correct" : n === picked ? "wrong" : "dim";
@@ -149,13 +149,13 @@ export default function QuizPage() {
                 aria-checked={picked === n}
                 disabled={picked !== null}
                 onClick={() => choose(n)}
-                className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors ${
-                  state === "idle" ? "border-line hover:border-brand hover:bg-brand-soft" :
+                className={`group flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
+                  state === "idle" ? "border-line hover:border-ink/25 hover:bg-canvas" :
                   state === "correct" ? "border-correct bg-correct-soft" :
                   state === "wrong" ? "animate-shake border-wrong bg-wrong-soft" : "border-line opacity-60"
                 }`}
               >
-                <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-canvas text-sm font-bold">
+                <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded border border-line bg-surface text-[11px] font-semibold text-ink-muted transition-colors group-hover:border-ink/30 group-hover:text-ink">
                   {state === "correct" ? "✓" : state === "wrong" ? "✗" : String.fromCharCode(65 + n)}
                 </span>
                 {opt}
@@ -166,16 +166,16 @@ export default function QuizPage() {
 
         <div aria-live="polite">
           {picked !== null && (
-            <div className={`mt-5 rounded-xl p-4 text-sm ${isCorrect ? "bg-correct-soft" : "bg-wrong-soft"}`}>
+            <div className={`mt-4 rounded-lg border px-3 py-2.5 text-[12.5px] ${isCorrect ? "border-correct/25 bg-correct-soft" : "border-wrong/25 bg-wrong-soft"}`}>
               <p className={`font-semibold ${isCorrect ? "text-correct" : "text-wrong"}`}>
                 {isCorrect ? "Correct! Nicely spotted." : "Not quite — here's why:"}
               </p>
-              <p className="mt-1">{q.explain}</p>
+              <p className="mt-0.5">{q.explain}</p>
             </div>
           )}
         </div>
         {picked !== null && (
-          <div className="mt-5 text-right">
+          <div className="mt-4 text-right">
             <button className="btn-primary" onClick={next} autoFocus>
               {i + 1 < questions.length ? "Next question →" : "See my score"}
             </button>

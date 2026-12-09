@@ -68,20 +68,20 @@ export default function LessonsPage() {
         intro={lessonsPage.intro}
         icon={BookOpen}
         aside={
-          <div className="w-44 rounded-2xl bg-white/15 p-3 ring-1 ring-white/25 backdrop-blur">
-            <div className="flex justify-between text-xs font-semibold">
+          <div className="w-44 rounded-md border border-line bg-surface px-3 py-2">
+            <div className="flex justify-between text-[11.5px] font-medium">
               <span>Completed</span>
               <span>{doneCount}/{lessons.length}</span>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/25" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons completed">
-              <div className="h-full rounded-full bg-white transition-all duration-700" style={{ width: `${pct}%` }} />
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Lessons completed">
+              <div className="h-full rounded-full bg-brand transition-all duration-700" style={{ width: `${pct}%` }} />
             </div>
           </div>
         }
       />
 
       {/* Lesson stepper (handy on mobile, where the sidebar is tucked away) */}
-      <ol className="mt-6 flex gap-1.5" aria-label="Lessons">
+      <ol className="mt-4 flex gap-1" aria-label="Lessons">
         {lessons.map((l, i) => (
           <li key={l.slug} className="flex-1">
             <Link
@@ -90,7 +90,7 @@ export default function LessonsPage() {
               title={l.title}
               aria-label={`Lesson ${i + 1}: ${l.title}${done.has(l.slug) ? " (completed)" : ""}`}
               aria-current={i === idx ? "step" : undefined}
-              className={`block h-2 rounded-full transition-all duration-300 ${
+              className={`block h-1 rounded-full transition-all duration-300 hover:h-1.5 ${
                 i === idx ? "bg-brand" : done.has(l.slug) ? "bg-correct" : "bg-line hover:bg-ink/20"
               }`}
             />
@@ -99,38 +99,38 @@ export default function LessonsPage() {
       </ol>
 
       {lesson && (
-        <Slide index={idx} id={lesson.slug} className="mt-4">
+        <Slide index={idx} id={lesson.slug} className="mt-3">
           <article className="card overflow-hidden" aria-labelledby="lesson-title">
-            <div className="flex flex-wrap items-center gap-4 border-b border-line bg-gradient-to-r from-brand-soft/70 to-transparent px-6 py-5 sm:px-8">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-surface text-3xl shadow-sm ring-1 ring-line" aria-hidden>
+            <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3.5">
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-canvas text-lg" aria-hidden>
                 {lesson.emoji}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-3 text-sm font-medium text-ink-muted">
+                <p className="flex items-center gap-3 text-[11.5px] font-medium text-ink-muted">
                   <span>Lesson {idx + 1} of {lessons.length}</span>
-                  <span className="flex items-center gap-1"><Clock size={14} aria-hidden /> {lesson.minutes} min read</span>
+                  <span className="flex items-center gap-1"><Clock size={12} aria-hidden /> {lesson.minutes} min read</span>
                   {done.has(lesson.slug) && (
-                    <span className="flex items-center gap-1 font-semibold text-correct"><Check size={14} aria-hidden /> Completed</span>
+                    <span className="flex items-center gap-1 text-correct"><Check size={12} aria-hidden /> Completed</span>
                   )}
                 </p>
-                <h2 id="lesson-title" ref={headingRef} tabIndex={-1} className="mt-1 text-2xl font-bold outline-none">
+                <h2 id="lesson-title" ref={headingRef} tabIndex={-1} className="mt-0.5 text-[17px] font-semibold tracking-tight outline-none">
                   {lesson.title}
                 </h2>
               </div>
             </div>
-            <div className="px-6 py-6 sm:px-8">
+            <div className="px-5 py-4">
               <LessonBlocks blocks={lesson.blocks} />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas/60 px-6 py-4 sm:px-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-canvas/60 px-5 py-3">
               <button className="btn-ghost" onClick={() => go(idx - 1)} disabled={idx === 0}>
-                <ChevronLeft size={18} aria-hidden /> Previous
+                <ChevronLeft aria-hidden /> Previous
               </button>
               {done.has(lesson.slug) && idx === lessons.length - 1 ? (
-                <span className="flex items-center gap-1 font-semibold text-correct"><Check size={18} aria-hidden /> All read</span>
+                <span className="flex items-center gap-1 text-[12.5px] font-medium text-correct"><Check size={14} aria-hidden /> All read</span>
               ) : (
                 <button className="btn-primary" onClick={complete}>
                   {done.has(lesson.slug) ? "Next lesson" : idx === lessons.length - 1 ? "Mark complete" : "Mark complete & continue"}
-                  {idx === lessons.length - 1 && !done.has(lesson.slug) ? <Check size={18} aria-hidden /> : <ChevronRight size={18} aria-hidden />}
+                  {idx === lessons.length - 1 && !done.has(lesson.slug) ? <Check aria-hidden /> : <ChevronRight aria-hidden />}
                 </button>
               )}
             </div>
@@ -139,8 +139,8 @@ export default function LessonsPage() {
       )}
 
       {allDone && (
-        <div className="card mt-6 flex animate-rise items-center gap-4 border-correct/30 bg-correct-soft p-4">
-          <Mascot mood="cheer" size={56} />
+        <div className="card mt-3 flex animate-rise items-center gap-3 border-correct/30 bg-correct-soft px-4 py-3">
+          <Mascot mood="cheer" size={36} />
           <p>
             <strong>All lessons done!</strong> Time to put it into practice with a couple of games.
           </p>

@@ -1,13 +1,17 @@
 "use client";
-/** Admin frame: navigation on the left, the dashboard / editor on the right. */
+/**
+ * Admin frame: navigation on the left, the dashboard / editor on the right.
+ * Same compact AppShell + CompactNav as the course.
+ */
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ExternalLink, LayoutDashboard, LogOut, PenLine } from "lucide-react";
+import { ChevronRight, ExternalLink, LayoutDashboard, LogOut, PenLine, ShieldCheck } from "lucide-react";
 import { logout } from "@/app/admin/actions";
 import { SECTIONS } from "@/lib/content-schema";
+import { brand } from "@/config/brand";
 import { AppShell } from "../shell/AppShell";
-import { SideNav, type NavItem } from "../shell/SideNav";
 import { Slide } from "../shell/Slide";
+import { CompactNav, type CompactNavItem } from "../shell/CompactNav";
 import { BrandLogo } from "../BrandLogo";
 
 export function AdminShell({ companyName, previewToken, children }: { companyName: string; previewToken: string | null; children: React.ReactNode }) {
@@ -15,49 +19,71 @@ export function AdminShell({ companyName, previewToken, children }: { companyNam
   const search = useSearchParams();
   const inEditor = pathname.startsWith("/admin/content");
   const section = search.get("section") ?? "general";
+  const sectionLabel = SECTIONS.find((s) => s.key === section)?.label ?? "";
 
-  const items: NavItem[] = [
-    { key: "dashboard", label: "Dashboard", meta: "Live campaign results", href: "/admin", icon: LayoutDashboard, active: !inEditor },
+  const items: CompactNavItem[] = [
+    { key: "dashboard", label: "Dashboard", href: "/admin", icon: LayoutDashboard, active: !inEditor },
     {
       key: "content",
       label: "Content editor",
-      meta: "Edit text, video & questions",
       href: "/admin/content",
       icon: PenLine,
       active: inEditor,
       children: SECTIONS.map((s) => ({ key: s.key, label: s.label, href: `/admin/content?section=${s.key}`, active: inEditor && section === s.key })),
     },
   ];
-  if (previewToken) {
-    items.push({ key: "preview", label: "Preview course", meta: "Opens in a new tab", href: `/t/${previewToken}`, icon: ExternalLink, external: true });
-  }
 
   const sidebar = (
-    <div className="flex h-full flex-col overflow-y-auto">
-      <div className="flex h-16 shrink-0 items-center px-5">
+    <div className="flex h-full flex-col overflow-y-auto px-3 pb-3">
+      {/* Wordmark (or the official logo once brand.logoPath is set) */}
+      <div className="flex h-12 shrink-0 items-center px-1.5">
         <Link href="/admin" aria-label="Admin home">
-          <BrandLogo name={companyName} tone="light" />
+          <BrandLogo name={companyName} tag="Admin" />
         </Link>
       </div>
-      <p className="mt-4 px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">Admin</p>
-      <div className="mt-2 px-3">
-        <SideNav items={items} label="Admin navigation" />
+
+      {previewToken && (
+        <a href={`/t/${previewToken}`} target="_blank" rel="noreferrer" className="btn-ghost mt-2 w-full">
+          <ExternalLink aria-hidden /> Preview course
+        </a>
+      )}
+
+      <div className="mt-4">
+        <CompactNav items={items} label="Admin navigation" />
       </div>
-      <div className="mt-auto p-4">
+
+      <div className="mt-auto space-y-2 pt-4">
+        <div className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-2.5 py-2">
+          <ShieldCheck size={15} className="shrink-0 text-correct" aria-hidden />
+          <p className="min-w-0 text-[11.5px] leading-tight">
+            <span className="block font-semibold">Security team</span>
+            <span className="block truncate text-ink-muted">{brand.securityTeam}</span>
+          </p>
+        </div>
         <form action={logout}>
-          <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/75 transition-colors hover:bg-white/5 hover:text-white">
-            <LogOut size={18} aria-hidden /> Sign out
+          <button className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink">
+            <LogOut size={15} aria-hidden /> Sign out
           </button>
         </form>
       </div>
     </div>
   );
 
+  // Breadcrumb in the 48px top bar
   const topbar = (
-    <div className="min-w-0 flex-1">
-      <p className="text-xs font-medium text-ink-muted">Security team console</p>
-      <p className="truncate font-semibold">{inEditor ? `Content editor · ${SECTIONS.find((s) => s.key === section)?.label ?? ""}` : "Dashboard"}</p>
-    </div>
+    <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px]">
+      <span className="text-ink-muted">Console</span>
+      <ChevronRight size={13} className="text-ink-muted" aria-hidden />
+      {inEditor ? (
+        <>
+          <Link href="/admin/content" className="text-ink-muted hover:text-ink">Content editor</Link>
+          <ChevronRight size={13} className="text-ink-muted" aria-hidden />
+          <span className="truncate font-medium" aria-current="page">{sectionLabel}</span>
+        </>
+      ) : (
+        <span className="font-medium" aria-current="page">Dashboard</span>
+      )}
+    </nav>
   );
 
   // Slide between dashboard and editor sections like windows
