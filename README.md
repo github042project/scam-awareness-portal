@@ -27,6 +27,14 @@
   <a href="#-deploying-to-vercel">Deploy</a>
 </p>
 
+<h3 align="center">
+  <a href="https://scam-awareness-portal.vercel.app/t/demo">▶ Try the live course</a>
+</h3>
+
+<p align="center">
+  <a href="https://scam-awareness-portal.vercel.app/t/demo"><img alt="Live demo" src="https://img.shields.io/badge/live_demo-scam--awareness--portal.vercel.app-E40000?style=for-the-badge&logo=vercel&logoColor=white"></a>
+</p>
+
 <p align="center">
   <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal&project-name=scam-awareness-portal&repository-name=scam-awareness-portal&env=ADMIN_PASSWORD&envDescription=Password%20for%20the%20%2Fadmin%20dashboard%20%28username%3A%20admin%29&envLink=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal%23-deploying-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D"><img src="https://vercel.com/button" alt="Deploy with Vercel" height="32"></a>
 </p>
