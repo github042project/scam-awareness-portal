@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="250" viewBox="0 0 1280 250" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="1280" height="250" rx="18" fill="#F6F6F8" stroke="#E4E4E8"/>
+  <text x="40" y="44" font-size="13" font-weight="700" fill="#E40000" letter-spacing="1.2">THE LEARNER JOURNEY</text>
+  <text x="40" y="70" font-size="20" font-weight="700" fill="#1C1E24">From "I clicked" to "I know what to do" in about 30 minutes</text>
+
+  <!-- connector -->
+  <line x1="120" y1="140" x2="1160" y2="140" stroke="#D5D6DB" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="120" y1="140" x2="1160" y2="140" stroke="#E40000" stroke-width="2" stroke-dasharray="1040" stroke-dashoffset="0" opacity="0.18"/>
+
+  <g font-size="14" font-weight="700" fill="#1C1E24" text-anchor="middle">
+    <!-- 1 -->
+    <g transform="translate(120 140)">
+      <circle r="30" fill="#FFFFFF" stroke="#E40000" stroke-width="2"/>
+      <path d="M-9 -2l6 6 12-12" fill="none" stroke="#E40000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 2)"/>
+      <text y="56">Reveal</text>
+      <text y="76" font-size="12" font-weight="400" fill="#6B7079">"This was a test"</text>
+    </g>
+    <!-- 2 -->
+    <g transform="translate(328 140)">
+      <circle r="30" fill="#FFFFFF" stroke="#E40000" stroke-width="2"/>
+      <rect x="-12" y="-9" width="24" height="18" rx="3" fill="none" stroke="#E40000" stroke-width="2"/>
+      <path d="M-12 -7l12 9 12-9" fill="none" stroke="#E40000" stroke-width="2"/>
+      <text y="56">Email anatomy</text>
+      <text y="76" font-size="12" font-weight="400" fill="#6B7079">7 red-flag hotspots</text>
+    </g>
+    <!-- 3 -->
+    <g transform="translate(536 140)">
+      <circle r="30" fill="#FFFFFF" stroke="#E40000" stroke-width="2"/>
+      <rect x="-13" y="-10" width="26" height="18" rx="3" fill="none" stroke="#E40000" stroke-width="2"/>
+      <path d="M-3 -5v8l7-4z" fill="#E40000"/>
+      <line x1="-6" y1="13" x2="6" y2="13" stroke="#E40000" stroke-width="2" stroke-linecap="round"/>
+      <text y="56">Video</text>
+      <text y="76" font-size="12" font-weight="400" fill="#6B7079">No skipping ahead</text>
+    </g>
+    <!-- 4 -->
+    <g transform="translate(744 140)">
+      <circle r="30" fill="#FFFFFF" stroke="#E40000" stroke-width="2"/>
+      <path d="M-9 -12h12l6 6v18h-18z" fill="none" stroke="#E40000" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="-5" y1="0" x2="5" y2="0" stroke="#E40000" stroke-width="2"/>
+      <line x1="-5" y1="6" x2="5" y2="6" stroke="#E40000" stroke-width="2"/>
+      <text y="56">11 lessons</text>
+      <text y="76" font-size="12" font-weight="400" fill="#6B7079">Real Indian scam cases</text>
+    </g>
+    <!-- 5 -->
+    <g transform="translate(952 140)">
+      <circle r="30" fill="#FFFFFF" stroke="#E40000" stroke-width="2"/>
+      <circle r="12" fill="none" stroke="#E40000" stroke-width="2"/>
+      <circle r="5" fill="none" stroke="#E40000" stroke-width="2"/>
+      <circle r="1.5" fill="#E40000"/>
+      <text y="56">2 games + quiz</text>
+      <text y="76" font-size="12" font-weight="400" fill="#6B7079">80% to pass</text>
+    </g>
+    <!-- 6 -->
+    <g transform="translate(1160 140)">
+      <circle r="30" fill="#E40000"/>
+      <circle cy="-3" r="8" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+      <path d="M-5 4l-3 10 8-4 8 4-3-10" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+      <text y="56">Certificate</text>
+      <text y="76" font-size="12" font-weight="400" fill="#6B7079">PNG or PDF</text>
+    </g>
+  </g>
+</svg>
