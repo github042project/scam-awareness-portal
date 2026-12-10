@@ -27,6 +27,10 @@
   <a href="#-deploying-to-vercel">Deploy</a>
 </p>
 
+<p align="center">
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal&project-name=scam-awareness-portal&repository-name=scam-awareness-portal&env=ADMIN_PASSWORD&envDescription=Password%20for%20the%20%2Fadmin%20dashboard%20%28username%3A%20admin%29&envLink=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal%23-deploying-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D"><img src="https://vercel.com/button" alt="Deploy with Vercel" height="32"></a>
+</p>
+
 ---
 
 > [!IMPORTANT]
@@ -250,9 +254,18 @@ Everything visual lives in [`src/config/brand.ts`](src/config/brand.ts):
 
 ## 🌐 Deploying to Vercel
 
-1. **Database:** *Storage → Create Database → Neon*, then connect it to the project. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-2. **Admin login:** set `ADMIN_PASSWORD` under *Settings → Environment Variables* (`ADMIN_USER` and `ADMIN_SESSION_SECRET` are optional).
-3. **Build command:** `npm run build:deploy`. It runs `prisma migrate deploy`, seeds demo data **only if the database is empty**, then `next build`. Redeploys never wipe data.
+### One click
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal&project-name=scam-awareness-portal&repository-name=scam-awareness-portal&env=ADMIN_PASSWORD&envDescription=Password%20for%20the%20%2Fadmin%20dashboard%20%28username%3A%20admin%29&envLink=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal%23-deploying-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
+The button copies this repo into your GitHub account, creates a **Neon Postgres** database, asks for an **`ADMIN_PASSWORD`**, and deploys. The build command comes from [`vercel.json`](vercel.json) (`npm run build:deploy`): it runs `prisma migrate deploy`, seeds demo data **only if the database is empty**, then `next build`. Redeploys never wipe data. When it finishes you get a live link such as `https://scam-awareness-portal.vercel.app`; try `/t/demo` and `/admin`.
+
+### Manually
+
+1. Import the repo at [vercel.com/new](https://vercel.com/new).
+2. **Database:** *Storage → Create Database → Neon*, then connect it to the project. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+3. **Admin login:** set `ADMIN_PASSWORD` under *Settings → Environment Variables* (`ADMIN_USER` and `ADMIN_SESSION_SECRET` are optional).
+4. Deploy. `vercel.json` already sets the build command.
 
 Hosted serverless platforms have a read-only disk, so host the training video on a file server or CDN and paste its link in the Content editor. Before a real campaign, delete the demo campaign so the dashboard only shows real recipients.
 
