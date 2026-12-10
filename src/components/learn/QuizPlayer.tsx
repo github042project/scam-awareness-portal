@@ -87,8 +87,8 @@ export function QuizPlayer() {
     const lessonsLeft = lessons.filter((l) => !progress.lessons.includes(l.slug)).length;
     return (
       <div className="animate-rise mx-auto max-w-[632px]">
-        <p className="text-[13px] font-medium uppercase tracking-wider text-brand-dark">Final step</p>
-        <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-tight">{quizPage.title}</h1>
+        <p className="text-[13px] font-medium text-ink-muted">Final step</p>
+        <h1 className="mt-3 text-[22px] font-semibold leading-tight tracking-tight">{quizPage.title}</h1>
         <p className="mt-3 text-ink-muted">{quizPage.intro}</p>
         <ul className="mt-6 space-y-2 text-[14px]">
           <li className="flex gap-2"><Check size={17} aria-hidden className="mt-0.5 text-brand" /> {quiz.length} questions, about {Math.max(2, Math.round(quiz.length * 0.4))} minutes</li>
@@ -120,17 +120,17 @@ export function QuizPlayer() {
         <span className={`animate-pop mx-auto grid h-16 w-16 place-items-center rounded-full ${passed ? "bg-correct-soft text-correct" : "bg-brand-soft text-brand"}`}>
           {passed ? <Trophy size={28} aria-hidden /> : <RotateCcw size={26} aria-hidden />}
         </span>
-        <p className="mt-6 text-[44px] font-semibold leading-none tracking-tight tabular-nums">{score}%</p>
+        <p className="mt-6 text-[36px] font-semibold leading-none tracking-tight tabular-nums">{score}%</p>
         <p className="mt-2 text-ink-muted">{correct} of {quiz.length} correct</p>
-        <h1 className="mt-6 text-[24px] font-semibold tracking-tight">{passed ? "You passed. Well done!" : "Almost there"}</h1>
+        <h1 className="mt-6 text-[20px] font-semibold tracking-tight">{passed ? "You passed. Well done!" : "Almost there"}</h1>
         <p className="mx-auto mt-2 max-w-md text-ink-muted">
           {passed
             ? "You can now spot the signs and know what to do. That's the whole course done."
             : `You need ${quizPage.passMark}% to pass. Have another go: the explanations will help.`}
         </p>
 
-        <div className="mx-auto mt-8 max-w-md rounded-2xl border border-line bg-surface p-5 text-left">
-          <p className="text-[12px] font-medium uppercase tracking-wider text-brand-dark">What to remember</p>
+        <div className="mx-auto mt-8 max-w-md rounded-xl border border-line bg-surface p-5 text-left">
+          <p className="text-[12px] font-medium text-ink-muted">What to remember</p>
           <ul className="mt-3 space-y-2.5 text-[14.5px]">
             {lessons.map((l) => (
               <li key={l.slug} className="flex gap-2.5"><Check size={17} aria-hidden className="mt-0.5 shrink-0 text-brand" /> {l.takeaway}</li>
@@ -166,11 +166,11 @@ export function QuizPlayer() {
         </div>
         <div className="mt-2 flex gap-1" aria-hidden>
           {quiz.map((_, n) => (
-            <span key={n} className={`h-1.5 flex-1 rounded-full ${n < i ? (results[n] ? "bg-brand" : "bg-brand/40") : n === i ? "bg-brand/60" : "bg-brand-soft"}`} />
+            <span key={n} className={`h-1.5 flex-1 rounded-full ${n < i ? (results[n] ? "bg-brand" : "bg-brand/40") : n === i ? "bg-brand/60" : "bg-ink/[.07]"}`} />
           ))}
         </div>
 
-        <h1 key={q.id} className="animate-rise mt-8 text-[22px] font-semibold leading-snug tracking-tight">{q.q}</h1>
+        <h1 key={q.id} className="animate-rise mt-8 text-[18px] font-semibold leading-snug tracking-tight">{q.q}</h1>
         {q.kind === "choice" && q.scenario && (
           <p className="mt-4 rounded-xl border-l-4 border-brand/50 bg-surface px-4 py-3 text-[15px]">{q.scenario}</p>
         )}

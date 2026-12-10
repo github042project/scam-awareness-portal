@@ -8,7 +8,7 @@ export function SignInForm() {
   const [error, action, pending] = useActionState(signIn, null);
   return (
     <form action={action} className="panel mt-8 p-6" noValidate>
-      <label htmlFor="email" className="block text-[14px] font-medium">
+      <label htmlFor="email" className="block text-[13.5px] font-medium">
         Work email
       </label>
       <input
@@ -23,7 +23,7 @@ export function SignInForm() {
         placeholder="name@company.example"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "email-error" : "email-help"}
-        className={`mt-2 h-12 w-full rounded-xl border bg-surface px-4 text-[15px] outline-none transition-colors placeholder:text-ink-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/10 ${
+        className={`mt-2 h-11 w-full rounded-lg border bg-surface px-3.5 text-[14.5px] outline-none transition-colors placeholder:text-ink-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/10 ${
           error ? "border-wrong" : "border-line"
         }`}
       />

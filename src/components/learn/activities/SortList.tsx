@@ -3,7 +3,8 @@
  * SortList — put items in the right order.
  * Drag a row by its handle (mouse or touch), or use the ↑ / ↓ buttons
  * (keyboard friendly). "Check order" marks rows in the right place green and
- * the rest amber; after two tries the learner can reveal the answer.
+ * the rest amber; after two tries a hint puts one item in place (the learner
+ * still has to finish the order and check it).
  */
 import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, GripVertical } from "lucide-react";
@@ -76,11 +77,10 @@ export function SortList({ block, onDone }: BlockProps<Extract<Block, { type: "s
       onDone();
     }
   };
-  const reveal = () => {
-    setOrder(block.items.map((_, i) => i));
-    setChecked(true);
-    setSolved(true);
-    onDone();
+  /** Hint: move the first misplaced item into its correct spot. */
+  const hint = () => {
+    const at = order.findIndex((v, i) => v !== i);
+    if (at >= 0) move(order.indexOf(at), at);
   };
 
   return (
@@ -88,7 +88,7 @@ export function SortList({ block, onDone }: BlockProps<Extract<Block, { type: "s
       <ActivityHeader kind="Put in order" prompt={block.prompt} />
       <p className="mt-2 text-[14px] text-ink-muted">Drag the handles, or use the arrows.</p>
 
-      <p className="mt-6 text-[12px] font-medium uppercase tracking-wider text-ink-muted">↑ {block.topLabel}</p>
+      <p className="mt-6 text-[12px] font-medium text-ink-muted">↑ {block.topLabel}</p>
       <ol ref={listRef} className={`mt-2 space-y-2 ${dragging !== null ? "select-none" : ""}`} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
         {order.map((item, i) => {
           const right = checked && item === i;
@@ -124,7 +124,7 @@ export function SortList({ block, onDone }: BlockProps<Extract<Block, { type: "s
           );
         })}
       </ol>
-      <p className="mt-2 text-[12px] font-medium uppercase tracking-wider text-ink-muted">↓ {block.bottomLabel}</p>
+      <p className="mt-2 text-[12px] font-medium text-ink-muted">↓ {block.bottomLabel}</p>
 
       <div className="mt-5 space-y-3">
         {solved ? (
@@ -135,7 +135,7 @@ export function SortList({ block, onDone }: BlockProps<Extract<Block, { type: "s
         {!solved && (
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-quiet" onClick={check}>Check order</button>
-            {tries >= 2 && <button type="button" className="btn-quiet border-transparent text-ink-muted" onClick={reveal}>Show me the answer</button>}
+            {tries >= 2 && <button type="button" className="btn-quiet border-transparent text-ink-muted" onClick={hint}>Give me a hint</button>}
           </div>
         )}
       </div>

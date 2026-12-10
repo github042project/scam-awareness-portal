@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SignInForm } from "@/components/learn/SignInForm";
+import { LearnBackground } from "@/components/learn/LearnBackground";
+import { SoundToggle, UiSounds } from "@/components/learn/UiSounds";
 import { getContent } from "@/lib/content-store";
 import { db } from "@/lib/db";
 import { LEARNER_COOKIE } from "@/lib/email-hash";
@@ -24,15 +26,18 @@ export default async function SignInPage() {
   const { org } = await getContent();
   return (
     <div className="learn flex min-h-screen flex-col">
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex h-14 max-w-2xl items-center px-5">
+      <LearnBackground />
+      <UiSounds />
+      <header className="sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-5">
           <BrandLogo name={org.companyName} />
+          <div className="-mr-2"><SoundToggle /></div>
         </div>
       </header>
 
       <main id="main" className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center px-5 py-12">
-        <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-brand">Phishing awareness</p>
-        <h1 className="mt-2 text-[26px] font-semibold leading-tight tracking-tight">Sign in to your training</h1>
+        <p className="text-[13px] font-medium text-ink-muted">Phishing awareness</p>
+        <h1 className="mt-2 text-[22px] font-semibold leading-tight tracking-tight">Sign in to your training</h1>
         <p className="mt-2 text-ink-muted">Four short lessons and a quiz. About 20 minutes.</p>
 
         <SignInForm />

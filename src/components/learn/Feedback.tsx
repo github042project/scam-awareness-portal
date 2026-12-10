@@ -29,8 +29,8 @@ export function Feedback({ tone, title, children }: { tone: "right" | "wrong" | 
 export function ActivityHeader({ kind, prompt }: { kind: string; prompt: string }) {
   return (
     <div>
-      <p className="text-[12px] font-medium uppercase tracking-wider text-brand-dark">{kind}</p>
-      <h2 data-step-heading tabIndex={-1} className="mt-2 text-[22px] font-semibold leading-snug tracking-tight outline-none">
+      <p className="text-[12px] font-medium text-ink-muted">{kind}</p>
+      <h2 data-step-heading tabIndex={-1} className="mt-2 text-[18px] font-semibold leading-snug tracking-tight outline-none">
         {prompt}
       </h2>
     </div>
@@ -42,4 +42,6 @@ export type BlockProps<B> = {
   block: B;
   /** Call once the learner has completed the activity (unlocks Continue) */
   onDone: () => void;
+  /** True when re-visiting a finished lesson (nothing is enforced) */
+  review?: boolean;
 };

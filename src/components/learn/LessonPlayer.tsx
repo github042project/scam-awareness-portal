@@ -18,6 +18,8 @@ import { useContent } from "@/lib/content-context";
 import { buildPath } from "@/lib/path";
 import { BlockView, BLOCK_LABELS, PASSIVE } from "./blocks";
 import { LearnShell } from "./LearnShell";
+import { PathStepper } from "./PathStepper";
+import { CourseRail, LessonOutline } from "./LessonRails";
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { token, progress, ready, update, track } = useCourse();
@@ -26,7 +28,6 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const base = `/t/${token}`;
   const path = buildPath(content.lessons, progress, base, { title: content.quizPage.title, summary: "" });
   const me = path.steps.find((s) => s.key === lesson.slug)!;
-  const lessonNo = content.lessons.indexOf(lesson) + 1;
   const reviewing = progress.lessons.includes(lesson.slug);
 
   const screens = lesson.blocks.length + 1; // + takeaway
@@ -66,7 +67,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       <LearnShell back>
         <div className="panel mx-auto max-w-md px-6 py-10 text-center">
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink-muted"><Lock size={18} aria-hidden /></span>
-          <h1 className="mt-4 text-[20px] font-semibold">This lesson isn&apos;t open yet</h1>
+          <h1 className="mt-4 text-[18px] font-semibold">This lesson isn&apos;t open yet</h1>
           <p className="mt-2 text-ink-muted">Lessons open in order. Finish the one before it first.</p>
           {path.next && <Link href={path.next.href} className="btn-cta mt-6">Go to {path.next.title}</Link>}
         </div>
@@ -88,7 +89,14 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   };
 
   return (
-    <LearnShell back label={`Lesson ${lessonNo} of ${content.lessons.length}`}>
+    <LearnShell
+      back
+      label={<PathStepper active={lesson.slug} />}
+      rails={{
+        left: <LessonOutline lesson={lesson} step={step} reached={reviewing ? screens - 1 : Math.max(saved, step)} onGo={go} />,
+        right: <CourseRail active={lesson.slug} />,
+      }}
+    >
       <div ref={topRef} className={resumed ? "" : "opacity-0"}>
         {/* Lesson title + step indicator */}
         <p className="text-[14px] font-semibold">{lesson.title}</p>
@@ -97,7 +105,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <span
               key={i}
               title={i < lesson.blocks.length ? BLOCK_LABELS[lesson.blocks[i].type] : "Takeaway"}
-              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-brand" : i === step ? "bg-brand/50" : "bg-brand-soft"}`}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-brand" : i === step ? "bg-brand/50" : "bg-ink/[.07]"}`}
             />
           ))}
         </div>
@@ -108,8 +116,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           {onTakeaway ? (
             <div className="py-6 text-center">
               <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand"><Lightbulb size={26} aria-hidden /></span>
-              <p className="mt-6 text-[12px] font-medium uppercase tracking-wider text-brand-dark">Remember this</p>
-              <h2 data-step-heading tabIndex={-1} className="mx-auto mt-3 max-w-lg text-[24px] font-semibold leading-snug tracking-tight outline-none">
+              <p className="mt-6 text-[12px] font-medium text-ink-muted">Remember this</p>
+              <h2 data-step-heading tabIndex={-1} className="mx-auto mt-3 max-w-lg text-[20px] font-semibold leading-snug tracking-tight outline-none">
                 {lesson.takeaway}
               </h2>
               {nextStep && (
@@ -119,7 +127,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               )}
             </div>
           ) : (
-            <BlockView key={`${lesson.slug}-${step}`} block={block} onDone={markSolved} />
+            <BlockView key={`${lesson.slug}-${step}`} block={block} onDone={markSolved} review={reviewing} />
           )}
         </div>
 
@@ -133,7 +141,11 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <span />
           )}
           <div className="flex items-center gap-3">
-            {!canContinue && <span className="hidden text-[13px] text-ink-muted sm:inline">Finish the activity to continue</span>}
+            {!canContinue && (
+              <span className="hidden text-[13px] text-ink-muted sm:inline">
+                {block?.type === "video" ? (block.check ? "Watch to the end and answer the check" : "Watch to the end to continue") : "Finish the activity to continue"}
+              </span>
+            )}
             {onTakeaway ? (
               <button type="button" className="btn-cta group" onClick={finish}>
                 {nextStep ? (nextStep.kind === "quiz" ? "Go to the quiz" : "Next lesson") : "Back to your path"}

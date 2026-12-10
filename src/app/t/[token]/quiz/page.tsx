@@ -1,13 +1,12 @@
 "use client";
 /** Final quiz. */
-import { useContent } from "@/lib/content-context";
 import { LearnShell } from "@/components/learn/LearnShell";
 import { QuizPlayer } from "@/components/learn/QuizPlayer";
+import { PathStepper } from "@/components/learn/PathStepper";
 
 export default function QuizPage() {
-  const { quizPage } = useContent();
   return (
-    <LearnShell back wide label={quizPage.title}>
+    <LearnShell back wide label={<PathStepper active="quiz" />}>
       <QuizPlayer />
     </LearnShell>
   );

@@ -36,17 +36,24 @@ export function SpotThePhish({ block, onDone }: BlockProps<Extract<Block, { type
     }
   };
 
-  const isOn = (flag?: string) => Boolean(flag && (found.includes(flag) || revealed));
+  const isOn = (flag?: string) => Boolean(flag && found.includes(flag));
+  // "Show me where" outlines the flags not found yet; the learner still taps them to finish
+  const isHint = (flag?: string) => Boolean(flag && revealed && !found.includes(flag));
 
   const piece = (seg: Seg, children: React.ReactNode, key?: string) => {
     const on = isOn(seg.flag);
+    const hint = isHint(seg.flag);
     const n = seg.flag ? flagIds.indexOf(seg.flag) + 1 : 0;
     return (
       <InlineTap
         key={key}
         onTap={() => tap(seg.flag)}
         className={`relative ${
-          on ? "bg-brand-soft text-brand-dark underline decoration-brand decoration-2 underline-offset-4" : "hover:bg-canvas hover:outline hover:outline-1 hover:outline-line"
+          on
+            ? "bg-brand-soft text-brand-dark underline decoration-brand decoration-2 underline-offset-4"
+            : hint
+              ? "animate-pulse rounded outline outline-2 outline-dashed outline-brand/60"
+              : "hover:bg-canvas hover:outline hover:outline-1 hover:outline-line"
         }`}
       >
         {on && (
@@ -62,7 +69,7 @@ export function SpotThePhish({ block, onDone }: BlockProps<Extract<Block, { type
 
   const renderSeg: SegRenderer = (seg, key) => piece(seg, seg.text, key);
   const total = flagIds.length;
-  const all = found.length === total || revealed;
+  const all = found.length >= need;
   const lastFlag = last?.flag ? email.flags[last.flag] : null;
 
   return (
@@ -70,7 +77,7 @@ export function SpotThePhish({ block, onDone }: BlockProps<Extract<Block, { type
       <ActivityHeader kind="Spot the phish" prompt={block.prompt} />
 
       <div className="mt-5 flex items-center gap-3">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-brand-soft" aria-hidden>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/[.07]" aria-hidden>
           <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${((revealed ? total : found.length) / total) * 100}%` }} />
         </div>
         <span className="text-[13px] font-medium tabular-nums">{revealed ? total : found.length} of {total} found</span>
@@ -117,11 +124,15 @@ export function SpotThePhish({ block, onDone }: BlockProps<Extract<Block, { type
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {all ? (
           <p className="inline-flex items-center gap-2 font-medium text-correct">
-            <Check size={18} aria-hidden strokeWidth={2.5} /> {revealed && found.length < total ? "Here are all the red flags." : "You found every red flag. Great eye!"}
+            <Check size={18} aria-hidden strokeWidth={2.5} /> {found.length === total ? "You found every red flag. Great eye!" : `You found ${found.length} red flags. Nice work.`}
+          </p>
+        ) : revealed ? (
+          <p className="text-[13.5px] text-ink-muted">
+            The outlined parts are red flags. Tap {need - found.length} more to finish.
           </p>
         ) : (
-          <button type="button" className="btn-quiet" onClick={() => { setRevealed(true); onDone(); }}>
-            Show the rest
+          <button type="button" className="btn-quiet" onClick={() => setRevealed(true)}>
+            Show me where
           </button>
         )}
       </div>

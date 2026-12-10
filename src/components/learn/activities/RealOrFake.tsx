@@ -68,7 +68,7 @@ export function RealOrFake({ block, onDone }: BlockProps<Extract<Block, { type: 
 
       <div
         key={i}
-        className="animate-rise mt-6 touch-pan-y select-none rounded-2xl border border-line bg-surface px-5 py-5"
+        className="animate-rise mt-6 touch-pan-y select-none rounded-xl border border-line bg-surface px-5 py-5"
         style={{ transform: dx ? `translateX(${dx}px) rotate(${dx / 30}deg)` : undefined, transition: drag.current ? "none" : "transform .2s ease" }}
         onPointerDown={(e) => { if (answer !== null) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX }; }}
         onPointerMove={(e) => { if (drag.current) setDx(e.clientX - drag.current.x); }}
@@ -81,7 +81,7 @@ export function RealOrFake({ block, onDone }: BlockProps<Extract<Block, { type: 
         onPointerCancel={() => { drag.current = null; setDx(0); }}
       >
         <div className="flex items-center gap-3">
-          <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand-dark">{card.fromName.charAt(0)}</span>
+          <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-ink/[.05] text-[13px] font-semibold text-ink">{card.fromName.charAt(0)}</span>
           <div className="min-w-0">
             <p className="truncate text-[14px] font-semibold">{card.fromName}</p>
             <p className="truncate font-mono text-[12.5px] text-ink-muted">{card.from}</p>

@@ -12,7 +12,7 @@ export function ReadCards({ block, onDone }: BlockProps<Extract<Block, { type: "
       <ol className="stagger mt-6 space-y-3">
         {block.cards.map((c, i) => (
           <li key={i} className="panel flex gap-4 px-5 py-4">
-            <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-[13px] font-semibold text-brand-dark">
+            <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink/[.05] text-[13px] font-semibold text-ink">
               {i + 1}
             </span>
             <div>

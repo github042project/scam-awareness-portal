@@ -160,23 +160,81 @@ body { background: #F1F1F3; }
  * reserved for answer feedback.
  */
 .learn {
-  font-family: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
-  font-size: 15px;
+  font-family: var(--font-console), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14.5px;
   line-height: 1.6;
-  background: #F7F7F8;
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+  background: #FBF6F6;
   color: var(--brand-ink);
 }
 @utility btn-cta {
-  @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-[#E9B3B3];
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand px-5 text-[14px] font-medium text-white shadow-[0_1px_0_rgba(0,0,0,.06)] transition-colors duration-150 hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-[#E9B3B3];
 }
 @utility btn-quiet {
-  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 text-[14px] font-medium text-ink transition-colors duration-150 hover:border-ink/25 hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-[14px] font-medium text-ink transition-colors duration-150 hover:border-ink/25 hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50;
 }
-@utility panel { @apply rounded-2xl border border-line bg-surface; }
+@utility panel { @apply rounded-xl border border-line bg-surface; }
 /* Selectable option (quiz answers, matching chips, real/fake buttons) */
 @utility option {
-  @apply w-full rounded-xl border border-line bg-surface px-4 py-3 text-left text-[15px] transition-colors duration-150 hover:border-brand/40 hover:bg-brand/[.03] disabled:cursor-default disabled:hover:border-line disabled:hover:bg-surface;
+  @apply w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-left text-[14.5px] transition-colors duration-150 hover:border-brand/40 hover:bg-brand/[.03] disabled:cursor-default disabled:hover:border-line disabled:hover:bg-surface;
 }
-body:has(.learn) { background: #F7F7F8; }
+body:has(.learn) { background: #FBF6F6; }
 /* Screen headings receive focus programmatically (for screen readers) — no ring needed */
 [data-step-heading]:focus { outline: none; }
+
+/* ------------------------------------------------------------------ */
+/*  Learner background (see LearnBackground.tsx)                      */
+/* ------------------------------------------------------------------ */
+.learn { position: relative; isolation: isolate; }
+.learn-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; --mx: -1000px; --my: -1000px; }
+.learn-bg > div { position: absolute; inset: 0; }
+
+/* Soft drifting glows: brand red top-left, neutral blue-grey bottom-right */
+.learn-bg-glow {
+  inset: -20% !important;
+  background:
+    radial-gradient(42% 36% at 20% 16%, color-mix(in srgb, var(--brand-primary) 13%, transparent), transparent 70%),
+    radial-gradient(36% 32% at 84% 80%, color-mix(in srgb, var(--brand-primary) 9%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 60% 40%, color-mix(in srgb, var(--brand-primary) 3%, transparent), transparent 75%);
+  animation: bg-drift 40s ease-in-out infinite alternate;
+}
+@keyframes bg-drift {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(3%, 2%, 0) scale(1.04); }
+  100% { transform: translate3d(-2%, 3%, 0) scale(1); }
+}
+
+/* Fine dot grid, fading towards the bottom */
+.learn-bg-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--brand-primary) 16%, transparent) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.55) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.55) 55%, transparent 100%);
+}
+
+/* The same grid in brand red, revealed only around the pointer */
+.learn-bg-torch {
+  background-image: radial-gradient(color-mix(in srgb, var(--brand-primary) 55%, transparent) 1.1px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(180px circle at var(--mx) var(--my), #000 0%, rgba(0,0,0,.35) 45%, transparent 100%);
+  mask-image: radial-gradient(180px circle at var(--mx) var(--my), #000 0%, rgba(0,0,0,.35) 45%, transparent 100%);
+  opacity: 0;
+  transition: opacity .4s ease;
+}
+.learn-bg[data-active] .learn-bg-torch { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .learn-bg-glow { animation: none; }
+}
+@media print { .learn-bg { display: none; } }
+
+/* Hover and press feedback on learner pages: small, quick, never bouncy */
+.learn .btn-cta { transition: background-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+.learn .btn-cta:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--brand-primary) 70%, transparent); }
+.learn .btn-cta:not(:disabled):active { transform: translateY(0) scale(.98); box-shadow: none; transition-duration: .06s; }
+.learn .btn-quiet, .learn .option { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .12s ease; }
+.learn .btn-quiet:not(:disabled):hover { box-shadow: 0 2px 8px -4px rgba(16, 24, 40, .14); }
+.learn .option:not(:disabled):hover { box-shadow: 0 3px 10px -6px color-mix(in srgb, var(--brand-primary) 35%, transparent); }
+.learn .btn-quiet:not(:disabled):active,
+.learn .option:not(:disabled):active { transform: scale(.985); transition-duration: .06s; }

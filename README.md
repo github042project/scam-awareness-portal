@@ -78,7 +78,7 @@ Learners sign in with **only their work email** (or open their personal link), t
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/05-video.png" alt="Short lesson video">
-      <p align="center"><b>Short videos.</b> Under two minutes, with captions and a transcript.</p>
+      <p align="center"><b>Short videos.</b> No skipping ahead, follow-along key points and a quick check.</p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/06-quiz-email-anatomy.png" alt="Quiz email anatomy question">
@@ -143,7 +143,7 @@ A lesson is a list of **screens** (blocks) that the learner steps through in ord
 | Block `type` | What the learner does | Component |
 | --- | --- | --- |
 | `cards` | Reads 2–4 short cards | `ReadCards` |
-| `video` | Watches a clip (file or YouTube). No captions file? They're built from the transcript. | `VideoBlock` |
+| `video` | Watches a clip (file or YouTube) with no skipping ahead the first time, follows the key points beside it, then answers an optional quick check. Continue unlocks after the full watch. Captions are built from the transcript if no file is set. | `VideoBlock` |
 | `matching` | Pairs items with their meaning | `Matching` |
 | `sort` | Puts items in order (list them in the correct order; they're shuffled) | `SortList` |
 | `spot` | Taps the red flags in a mock email | `SpotThePhish` |

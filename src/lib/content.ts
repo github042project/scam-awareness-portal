@@ -41,7 +41,7 @@ export type MockEmail = {
   flags: Record<string, Flag>;
 };
 
-/** The "lure" employees just clicked. Used in Lesson 1. */
+/** A typical phishing email, used in Lesson 1. Not necessarily the one each learner received. */
 export const lureEmail: MockEmail = {
   fromName: { text: `${C} KYC Team` },
   fromAddress: { text: "kyc-update@airteI-verify.in", flag: "sender" },
@@ -140,6 +140,8 @@ export type ReadCard = { title: string; text: string };
 export type MatchPair = { left: string; right: string };
 export type SwipeItem = { fromName: string; from: string; subject: string; preview: string; phish: boolean; why: string };
 export type FlipCard = { front: string; back: string };
+/** One question shown after a video; answering it correctly unlocks Continue. */
+export type VideoCheck = { q: string; options: string[]; answer: number; explain: string };
 
 /**
  * One screen inside a lesson. Add, remove or reorder blocks freely:
@@ -156,6 +158,8 @@ export type Block =
       captions: string;
       /** One caption line per entry; also shown as the text alternative */
       transcript: string[];
+      /** Optional question after the video; a correct answer unlocks Continue */
+      check?: VideoCheck | null;
     }
   | { type: "matching"; prompt: string; pairs: MatchPair[] }
   | {
@@ -188,7 +192,7 @@ export const lessons: Lesson[] = [
   {
     slug: "how-you-got-phished",
     title: "How you got phished",
-    summary: "What just happened, and the red flags in that email.",
+    summary: "What just happened, and how to read a phishing email.",
     minutes: 3,
     blocks: [
       {
@@ -197,23 +201,29 @@ export const lessons: Lesson[] = [
         cards: [
           { title: "It was a test", text: `The email you clicked was a safe simulation by ${brand.securityTeam}. Nothing was collected.` },
           { title: "You're not in trouble", text: "Phishing is built to fool busy, careful people. Most people click one at some point." },
-          { title: "Now you'll learn the signs", text: "Every phishing message leaves clues. Let's find the ones in the email you clicked." },
+          { title: "Now you'll learn the signs", text: "Every phishing email leaves clues, whatever it's about. Let's practise finding them." },
         ],
       },
-      { type: "spot", prompt: "This is the email you clicked. Tap anything that looks suspicious.", email: lureEmail },
+      { type: "spot", prompt: "Here's a typical phishing email. Tap anything that looks suspicious.", email: lureEmail },
       {
         type: "video",
         title: "What just happened, in 90 seconds",
         src: VIDEO,
         captions: "",
         transcript: [
-          "You opened an email that looked like it came from your phone company.",
-          "It said your number would be blocked in 24 hours.",
+          "You opened an email that looked like it came from someone you trust.",
+          "It probably asked you to act quickly, or something bad would happen.",
           "That pressure is the hook. It makes you act before you think.",
-          "The sender address was fake, and the button led to a different site.",
-          "Real companies never ask for your OTP or Aadhaar by email.",
+          "Phishing emails often use a fake sender address and a link that leads somewhere else.",
+          "Real companies never ask for your password, OTP or Aadhaar by email.",
           "Next time, pause and check who sent it, and where the link goes.",
         ],
+        check: {
+          q: "What makes most phishing emails work?",
+          options: ["Pressure that makes you act before you think", "Perfect spelling and a company logo", "A long, detailed explanation"],
+          answer: 0,
+          explain: "Urgency is the hook. Slowing down for ten seconds beats most phishing.",
+        },
       },
     ],
     takeaway: "Before you click, check who sent it, what it wants, and where the link really goes.",
@@ -256,6 +266,12 @@ export const lessons: Lesson[] = [
           "Read the address from right to left. The part before .com or .in is the real owner.",
           "secure-airtel.verify-now.top belongs to verify-now.top, not Airtel.",
         ],
+        check: {
+          q: "Who really owns secure-airtel.verify-now.top?",
+          options: ["Airtel", "verify-now.top", "secure-airtel"],
+          answer: 1,
+          explain: "Read right to left: the part just before the ending (.top) is the real owner.",
+        },
       },
       { type: "spot", prompt: "Try it yourself. Find at least 3 red flags in this parcel message.", email: parcelEmail },
       {
@@ -311,6 +327,12 @@ export const lessons: Lesson[] = [
           "If you get a prompt you didn't start, someone has your password.",
           "Deny it, change your password, and report it.",
         ],
+        check: {
+          q: "You get an MFA prompt you didn't start. What does it mean?",
+          options: ["Someone probably has your password", "The app is just updating", "Nothing. Approve it to make it go away"],
+          answer: 0,
+          explain: "Deny it, change your password and report it.",
+        },
       },
       {
         type: "sort",
@@ -368,6 +390,12 @@ export const lessons: Lesson[] = [
           "They can then block it for everyone else.",
           "Reported something that turns out to be real? That's still the right call.",
         ],
+        check: {
+          q: "You reported an email that turned out to be real. Was that right?",
+          options: ["Yes, reporting was still the right call", "No, it wasted the security team's time"],
+          answer: 0,
+          explain: "The security team would much rather check a real email than miss a fake one.",
+        },
       },
       {
         type: "realOrFake",

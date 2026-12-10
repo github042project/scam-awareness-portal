@@ -105,7 +105,19 @@ const block: Node = {
         title: text("Video title"),
         src: text("Video", { upload: "video", max: 1000, help: "Upload an MP4/WebM, paste a direct link to one, or paste a YouTube link. Keep it under 2 minutes." }),
         captions: text("Captions file (optional)", { max: 1000, help: "Link to a WebVTT (.vtt) file. Leave blank to build captions from the transcript." }),
-        transcript: textList("Transcript (one line per caption)", "Line", 30, "Also shown as the text alternative to the video."),
+        transcript: textList("Transcript (one line per caption)", "Line", 30, "Shown beside the video as follow-along key points, and as the text alternative."),
+        check: {
+          t: "object",
+          label: "Quick check after the video",
+          help: "Optional. Appears once the video has been watched; a correct answer unlocks Continue.",
+          optional: { add: "Add a quick check", make: () => ({ q: "", options: ["", ""], answer: 0, explain: "" }) },
+          fields: {
+            q: text("Question"),
+            options: textList("Answer options", "Option", 4),
+            answer: { t: "number", label: "Correct option number", min: 1, max: 4, oneBased: true, help: "1 = the first option above." },
+            explain: long("Explanation (shown after answering)", { max: 300 }),
+          },
+        },
       },
     },
     matching: {
@@ -364,7 +376,15 @@ export function sanitizeContent(raw: unknown): CourseContent {
   // Anything missing (e.g. a field added in a later version) falls back to the default
   const c = sanitize(src, contentSchema, defaultContent) as CourseContent;
   fixEmailFlags(c.quizEmail);
-  for (const l of c.lessons) for (const b of l.blocks) if (b.type === "spot") fixEmailFlags(b.email);
+  for (const l of c.lessons) for (const b of l.blocks) {
+    if (b.type === "spot") fixEmailFlags(b.email);
+    if (b.type === "video" && b.check) {
+      const opts = b.check.options.filter((o) => o.trim());
+      // A question without a real question or two options is dropped rather than shown broken
+      if (!b.check.q.trim() || opts.length < 2) b.check = null;
+      else b.check.answer = Math.min(b.check.answer, b.check.options.length - 1);
+    }
+  }
   for (const q of c.quiz) {
     if (q.kind !== "choice") continue;
     if (q.options.length < 2) q.options = [...q.options, "Option A", "Option B"].slice(0, 2);

@@ -4,9 +4,14 @@
  * The only write endpoint the employee-facing site uses. It accepts a small
  * allow-list of event types and a short, structured `value` — there is
  * deliberately no way to send free text, so nothing personal can be stored.
+ *
+ * Order is enforced here too, not just in the browser: a lesson only counts
+ * as completed once every lesson before it is, and the quiz only once all
+ * lessons are. Out-of-order posts are refused with 409.
  */
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getContent } from "@/lib/content-store";
 import { CLIENT_EVENT_TYPES, DEDUPED_TYPES, isEventType } from "@/lib/events";
 
 const VALUE_RE = /^[a-z0-9.-]{1,40}$/i; // lesson slugs, quiz score "90"
@@ -31,6 +36,18 @@ export async function POST(req: Request) {
 
   const employee = await db.employee.findUnique({ where: { token }, select: { token: true } });
   if (!employee) return NextResponse.json({ error: "unknown token" }, { status: 404 });
+
+  if (type === "lesson_completed" || type === "quiz_passed") {
+    const slugs = (await getContent()).lessons.map((l) => l.slug);
+    const done = new Set(
+      (await db.event.findMany({ where: { token, type: "lesson_completed" }, select: { value: true } })).map((e) => e.value),
+    );
+    const idx = type === "lesson_completed" ? slugs.indexOf(value as string) : slugs.length;
+    if (idx < 0) return NextResponse.json({ error: "unknown lesson" }, { status: 400 });
+    if (slugs.slice(0, idx).some((s) => !done.has(s))) {
+      return NextResponse.json({ error: "finish the earlier lessons first" }, { status: 409 });
+    }
+  }
 
   if (DEDUPED_TYPES.includes(type)) {
     const dupe = await db.event.findFirst({

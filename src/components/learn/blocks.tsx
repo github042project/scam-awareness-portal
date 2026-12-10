@@ -36,10 +36,10 @@ export const BLOCK_LABELS: Record<Block["type"], string> = {
   flip: "Key terms",
 };
 
-/** Reading and video screens never block "Continue". */
-export const PASSIVE: ReadonlySet<Block["type"]> = new Set(["cards", "video"]);
+/** Reading screens never block "Continue". Videos unlock it once watched to the end. */
+export const PASSIVE: ReadonlySet<Block["type"]> = new Set(["cards"]);
 
-export function BlockView({ block, onDone }: { block: Block; onDone: () => void }) {
+export function BlockView({ block, onDone, review }: { block: Block; onDone: () => void; review?: boolean }) {
   const C = BLOCKS[block.type] as React.ComponentType<BlockProps<Block>>;
-  return <C block={block} onDone={onDone} />;
+  return <C block={block} onDone={onDone} review={review} />;
 }
