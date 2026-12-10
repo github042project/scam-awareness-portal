@@ -152,7 +152,7 @@ npm run dev            # http://localhost:3000
 
 </details>
 
-## 🛡️ Admin console
+## 🔐 Admin console
 
 <table>
   <tr>
@@ -180,7 +180,7 @@ npm run dev            # http://localhost:3000
 > [!WARNING]
 > `/admin` is protected by env credentials and a signed (HMAC) httpOnly cookie. With no `ADMIN_PASSWORD` set, admin login is disabled. **Replace this with SSO before production.**
 
-## ⚙️ How it works
+## 🧩 How it works
 
 ```mermaid
 flowchart LR
@@ -248,7 +248,7 @@ Everything visual lives in [`src/config/brand.ts`](src/config/brand.ts):
 
 </details>
 
-## ☁️ Deploying to Vercel
+## 🌐 Deploying to Vercel
 
 1. **Database:** *Storage → Create Database → Neon*, then connect it to the project. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 2. **Admin login:** set `ADMIN_PASSWORD` under *Settings → Environment Variables* (`ADMIN_USER` and `ADMIN_SESSION_SECRET` are optional).
@@ -256,7 +256,7 @@ Everything visual lives in [`src/config/brand.ts`](src/config/brand.ts):
 
 Hosted serverless platforms have a read-only disk, so host the training video on a file server or CDN and paste its link in the Content editor. Before a real campaign, delete the demo campaign so the dashboard only shows real recipients.
 
-## 🗂️ Project map
+## 📁 Project map
 
 ```
 prisma/schema.prisma        Campaign · Employee · Event (Postgres)
