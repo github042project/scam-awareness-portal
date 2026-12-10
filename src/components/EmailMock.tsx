@@ -1,56 +1,69 @@
 /**
- * Renders a fake email client view of a MockEmail. Every text segment goes
- * through `renderSeg`, so the same layout powers both the annotated
- * "Email anatomy" page and the "Spot the Red Flags" game.
+ * Renders a fake email client view of a MockEmail.
+ *
+ * Two hooks make the same layout work for every activity:
+ *   renderSeg  → wraps each run of text (Spot the Phish, "select the red flags")
+ *   wrapPart   → wraps a whole part such as the sender address or attachment
+ *                (quiz questions like "tap the sender's real address")
  */
 import { Paperclip } from "lucide-react";
-import type { MockEmail, Seg } from "@/lib/content";
+import type { EmailPart, MockEmail, Seg } from "@/lib/content";
 
 export type SegRenderer = (seg: Seg, key: string) => React.ReactNode;
+export type PartWrapper = (part: EmailPart, node: React.ReactNode) => React.ReactNode;
 const plain: SegRenderer = (s) => s.text;
+const asIs: PartWrapper = (_p, node) => node;
 
-export function EmailMock({ email, renderSeg = plain, renderCta, label }: {
+export function EmailMock({ email, renderSeg = plain, wrapPart = asIs, renderCta, label }: {
   email: MockEmail;
   renderSeg?: SegRenderer;
-  /** Optional custom renderer for the CTA button (e.g. to show the real URL) */
+  wrapPart?: PartWrapper;
+  /** Optional custom renderer for the link button (e.g. to reveal the real URL) */
   renderCta?: (cta: NonNullable<MockEmail["cta"]>) => React.ReactNode;
   label: string;
 }) {
   return (
-    <article aria-label={label} className="card overflow-hidden">
+    <article aria-label={label} className="overflow-hidden rounded-2xl border border-line bg-surface text-left">
       {/* fake window chrome */}
-      <div aria-hidden className="flex items-center gap-1.5 border-b border-line bg-canvas px-3 py-1.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-        <span className="ml-2 text-[11px] text-ink-muted">Inbox · simulated message</span>
+      <div aria-hidden className="flex items-center gap-1.5 border-b border-line bg-canvas px-4 py-2">
+        <span className="h-2.5 w-2.5 rounded-full bg-[#D9D9DC]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#D9D9DC]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#D9D9DC]" />
+        <span className="ml-2 text-[12px] text-ink-muted">Inbox · practice email</span>
       </div>
-      <div className="space-y-1 border-b border-line px-4 py-3">
-        <h3 className="text-[15px] font-semibold leading-snug">
-          {email.subject.map((s, i) => <span key={i}>{renderSeg(s, `subject-${i}`)}</span>)}
+      <div className="space-y-1.5 border-b border-line px-5 py-4">
+        <h3 className="text-[16px] font-semibold leading-snug">
+          {wrapPart("subject", email.subject.map((s, i) => <span key={i}>{renderSeg(s, `subject-${i}`)}</span>))}
         </h3>
-        <div className="flex flex-wrap items-center gap-x-2 text-[12.5px]">
-          <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-dark">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px]">
+          <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-brand-soft text-[12px] font-semibold text-brand-dark">
             {email.fromName.text.charAt(0)}
           </span>
-          <span className="font-semibold">{renderSeg(email.fromName, "fromName")}</span>
-          <span className="text-ink-muted">&lt;{renderSeg(email.fromAddress, "fromAddress")}&gt;</span>
+          <span className="font-semibold">{wrapPart("fromName", renderSeg(email.fromName, "fromName"))}</span>
+          <span className="text-ink-muted">
+            &lt;{wrapPart("fromAddress", renderSeg(email.fromAddress, "fromAddress"))}&gt;
+          </span>
         </div>
-        <p className="text-[11.5px] text-ink-muted">
+        <p className="text-[12.5px] text-ink-muted">
           to {email.to} · {email.date}
         </p>
       </div>
-      <div className="space-y-3 px-4 py-4 text-[13.5px] leading-relaxed">
-        <p>{renderSeg(email.greeting, "greeting")}</p>
+      <div className="space-y-3 px-5 py-5 text-[14.5px] leading-relaxed">
+        <p>{wrapPart("greeting", renderSeg(email.greeting, "greeting"))}</p>
         {email.body.map((para, pi) => (
           <p key={pi}>
-            {para.map((s, si) => <span key={si}>{renderSeg(s, `body-${pi}-${si}`)}</span>)}
+            {wrapPart("body", para.map((s, si) => <span key={si}>{renderSeg(s, `body-${pi}-${si}`)}</span>))}
           </p>
         ))}
         {email.attachment && (
-          <div className="inline-flex items-center gap-2 rounded-md border border-line bg-canvas px-2.5 py-1.5 text-[12.5px]">
-            <Paperclip size={13} className="text-ink-muted" aria-hidden />
-            {renderSeg(email.attachment, "attachment")}
+          <div>
+            {wrapPart(
+              "attachment",
+              <span className="inline-flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-1.5 text-[13px]">
+                <Paperclip size={14} aria-hidden className="text-ink-muted" />
+                {renderSeg(email.attachment, "attachment")}
+              </span>,
+            )}
           </div>
         )}
         {email.cta && (
@@ -58,12 +71,12 @@ export function EmailMock({ email, renderSeg = plain, renderCta, label }: {
             {renderCta ? (
               renderCta(email.cta)
             ) : (
-              <span className="inline-block rounded-md bg-[#1a73e8] px-4 py-2 text-[13px] font-medium text-white">{email.cta.label}</span>
+              wrapPart("cta", <span className="inline-block rounded-lg bg-[#1a73e8] px-4 py-2 text-[13.5px] font-medium text-white">{email.cta.label}</span>)
             )}
           </div>
         )}
-        <p className="whitespace-pre-line text-[12.5px] text-ink-muted">
-          {email.signature.map((s, i) => <span key={i}>{renderSeg(s, `sig-${i}`)}</span>)}
+        <p className="whitespace-pre-line text-[13px] text-ink-muted">
+          {wrapPart("signature", email.signature.map((s, i) => <span key={i}>{renderSeg(s, `sig-${i}`)}</span>))}
         </p>
       </div>
     </article>

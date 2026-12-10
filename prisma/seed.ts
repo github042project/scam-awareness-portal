@@ -6,13 +6,26 @@
  * Also creates three easy-to-type demo tokens for trying the course:
  *   /t/demo        — fresh (email sent, nothing else)
  *   /t/demo2       — fresh
- *   /t/demo-done   — already completed (useful for testing the certificate)
+ *   /t/demo-done   — already completed (shows the finished state)
+ * and two demo sign-in emails (stored only as hashes, see src/lib/email-hash.ts):
+ *   demo@company.example → /t/demo2,  done@company.example → /t/demo-done
  *
  * `tsx prisma/seed.ts` wipes and reseeds; `--if-empty` only seeds a fresh DB.
  */
 import { PrismaClient } from "@prisma/client";
+import { DEMO_EMAILS, emailHash } from "../src/lib/email-hash";
 
 const db = new PrismaClient();
+
+/** Give the demo learners their sign-in emails (as hashes). Safe to re-run. */
+async function linkDemoEmails() {
+  for (const [email, tok] of Object.entries(DEMO_EMAILS)) {
+    const hash = emailHash(email);
+    if (!hash) return console.log("EMAIL_HASH_SECRET not set — skipping demo sign-in emails.");
+    await db.employee.updateMany({ where: { emailHash: hash, NOT: { token: tok } }, data: { emailHash: null } });
+    await db.employee.updateMany({ where: { token: tok }, data: { emailHash: hash } });
+  }
+}
 
 // Mulberry32 — tiny deterministic PRNG
 function rng(seed: number) {
@@ -43,13 +56,14 @@ const DEPARTMENTS: Record<string, number> = {
 };
 const FIRST = ["Aarav", "Diya", "Kabir", "Meera", "Rohan", "Ananya", "Ishaan", "Sara", "Vikram", "Priya", "Arjun", "Neha", "Karan", "Riya", "Aditya", "Pooja", "Siddharth", "Tara", "Nikhil", "Zoya"];
 const LAST = ["Sharma", "Iyer", "Khan", "Reddy", "Gupta", "Nair", "Singh", "Das", "Mehta", "Bose", "Patel", "Rao", "Joshi", "Kapoor"];
-const LESSONS = ["what-is-phishing", "six-red-flags", "check-before-you-click", "telecom-scams", "if-you-clicked", "how-to-report"];
+const LESSONS = ["how-you-got-phished", "spotting-phishing", "protect-yourself", "if-you-clicked"];
 
 const HOUR = 3600_000;
 
 async function main() {
   // --if-empty: used by the deploy build so redeploys never wipe real data
   if (process.argv.includes("--if-empty") && (await db.campaign.count()) > 0) {
+    await linkDemoEmails(); // existing databases still get the demo sign-in addresses
     console.log("Database already has data — skipping seed.");
     return;
   }
@@ -88,33 +102,18 @@ async function main() {
     const clickAt = new Date(sentAt.getTime() + delayH * HOUR);
     events.push({ token: t, type: "link_clicked", createdAt: clickAt });
 
-    // Funnel: started video → finished → lessons → games → quiz
-    if (!chance(0.85)) continue;
+    // Funnel: lessons in order → quiz. Each lesson loses a few people.
     let cursor = at(clickAt, 0.02, 0.1);
-    const reached = chance(0.8) ? 100 : pick([25, 50, 75]);
-    for (const m of [25, 50, 75].filter((m) => m <= reached)) {
-      events.push({ token: t, type: "video_progress", value: String(m), createdAt: cursor });
-      cursor = at(cursor, 0.01, 0.03);
-    }
-    if (reached < 100) continue;
-    events.push({ token: t, type: "video_completed", createdAt: cursor });
-
-    const lessonsDone = chance(0.8) ? LESSONS.length : Math.floor(rand() * LESSONS.length);
-    for (const slug of LESSONS.slice(0, lessonsDone)) {
-      cursor = at(cursor, 0.03, 0.15);
+    let lessonsDone = 0;
+    for (const slug of LESSONS) {
+      if (!chance(lessonsDone === 0 ? 0.88 : 0.93)) break;
+      cursor = at(cursor, 0.04, 0.12);
       events.push({ token: t, type: "lesson_completed", value: slug, createdAt: cursor });
-    }
-    if (chance(0.7)) {
-      cursor = at(cursor, 0.02, 0.1);
-      events.push({ token: t, type: "game_played", value: `phish-or-legit:${6 + Math.floor(rand() * 5)}/10`, createdAt: cursor });
-    }
-    if (chance(0.55)) {
-      cursor = at(cursor, 0.02, 0.1);
-      events.push({ token: t, type: "game_played", value: `spot-the-flags:${4 + Math.floor(rand() * 4)}/7`, createdAt: cursor });
+      lessonsDone++;
     }
     if (lessonsDone === LESSONS.length && chance(0.85)) {
       cursor = at(cursor, 0.05, 0.3);
-      events.push({ token: t, type: "quiz_passed", value: String(pick([80, 80, 90, 90, 90, 100, 100])), createdAt: cursor });
+      events.push({ token: t, type: "quiz_passed", value: String(pick([89, 89, 89, 100, 100])), createdAt: cursor });
     }
   }
 
@@ -123,11 +122,12 @@ async function main() {
     await db.employee.create({ data: { token: t, name: "Demo User", department: "IT", campaignId: campaign.id } });
     events.push({ token: t, type: "email_sent", createdAt: sentAt });
   }
+  await linkDemoEmails();
   const now = new Date();
   events.push(
     { token: "demo-done", type: "link_clicked", createdAt: now },
-    { token: "demo-done", type: "video_completed", createdAt: now },
-    { token: "demo-done", type: "quiz_passed", value: "90", createdAt: now },
+    ...LESSONS.map((value) => ({ token: "demo-done", type: "lesson_completed", value, createdAt: now })),
+    { token: "demo-done", type: "quiz_passed", value: "89", createdAt: now },
   );
 
   // Never seed events in the future

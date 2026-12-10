@@ -28,6 +28,9 @@ model Employee {
   /// Opaque per-recipient token embedded in the simulated email link (/t/[token]).
   /// It is the ONLY identifier the training site ever sees.
   token      String   @unique
+  /// HMAC-SHA256 of the lower-cased work email (see src/lib/email-hash.ts), used
+  /// by the email sign-in page. The address itself is never stored.
+  emailHash  String?  @unique
   /// Optional — for admin reference only, never shown to or asked of the employee.
   name       String?
   department String
@@ -39,10 +42,10 @@ model Employee {
 model Event {
   id        String   @id @default(cuid())
   token     String
-  /// email_sent | link_clicked | video_progress | video_completed | lesson_completed
-  /// | game_played | quiz_passed | phish_reported   (see src/lib/events.ts)
+  /// email_sent | link_clicked | lesson_completed | quiz_passed | phish_reported
+  /// (see src/lib/events.ts)
   type      String
-  /// Optional payload: lesson slug, game id + score, quiz score, video %, ...
+  /// Optional payload: lesson slug or quiz score
   value     String?
   createdAt DateTime @default(now())
   employee  Employee @relation(fields: [token], references: [token], onDelete: Cascade)

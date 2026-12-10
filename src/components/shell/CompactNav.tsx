@@ -5,7 +5,7 @@
  * 32px rows, 15px line icons (1.75 stroke), neutral gray active row with a
  * 2px brand accent on the left. Optional
  * second line (`meta`), lock and done states for the course steps. Sub-items
- * (lessons, games, editor sections) are a dotted list that opens under the
+ * (editor sections) are a dotted list that opens under the
  * active parent.
  */
 import Link from "next/link";

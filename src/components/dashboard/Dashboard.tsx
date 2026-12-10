@@ -153,20 +153,20 @@ function Insights({ data }: { data: DashboardData }) {
 
 const stageStyle: Record<Stage, string> = {
   "Just started": "border-line bg-canvas text-ink",
-  "Watching video": "border-brand/20 bg-brand-soft text-brand-dark",
-  "Video done": "border-brand/20 bg-brand-soft text-brand-dark",
+  "In the lessons": "border-brand/20 bg-brand-soft text-brand-dark",
+  "Lessons done": "border-brand/20 bg-brand-soft text-brand-dark",
   Completed: "border-correct/20 bg-correct-soft text-correct",
 };
 
 function toCsv(rows: UserRow[]) {
-  const head = ["name", "token", "department", "stage", "progress_pct", "video_pct", "lessons_completed", "games_played", "quiz_score", "started_at", "completed_at"];
+  const head = ["name", "token", "department", "stage", "progress_pct", "lessons_completed", "quiz_score", "started_at", "completed_at"];
   const esc = (v: unknown) => {
     const s = v === null || v === undefined ? "" : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [
     head.join(","),
-    ...rows.map((r) => [r.name, r.token, r.department, r.stage, r.progress, r.videoPct, r.lessons, r.games, r.score, r.startedAt, r.completedAt].map(esc).join(",")),
+    ...rows.map((r) => [r.name, r.token, r.department, r.stage, r.progress, r.lessons, r.score, r.startedAt, r.completedAt].map(esc).join(",")),
   ].join("\n");
 }
 
@@ -244,7 +244,7 @@ function TraineeTable({ users, lessonsTotal }: { users: UserRow[]; lessonsTotal:
                   <span className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[11px] font-medium ${stageStyle[u.stage]}`}>{u.stage}</span>
                 </td>
                 <td className="px-3 py-2">
-                  <div className="flex items-center gap-2" title={`Video ${u.videoPct}% · ${u.lessons}/${lessonsTotal} lessons · ${u.games}/2 games`}>
+                  <div className="flex items-center gap-2" title={`${u.lessons}/${lessonsTotal} lessons · quiz ${u.score !== null ? "passed" : "not passed"}`}>
                     <div className="h-1.5 w-20 overflow-hidden rounded-full bg-line" aria-hidden>
                       <div className="h-full rounded-full bg-brand" style={{ width: `${u.progress}%` }} />
                     </div>

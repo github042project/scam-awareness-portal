@@ -32,11 +32,11 @@
 
     <g transform="translate(0 236)" font-size="13" font-weight="600">
       <rect width="118" height="34" rx="8" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.12"/>
-      <text x="59" y="22" text-anchor="middle" fill="#E6E8EC">11 lessons</text>
+      <text x="59" y="22" text-anchor="middle" fill="#E6E8EC">4 lessons</text>
       <rect x="128" width="118" height="34" rx="8" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.12"/>
-      <text x="187" y="22" text-anchor="middle" fill="#E6E8EC">2 games</text>
+      <text x="187" y="22" text-anchor="middle" fill="#E6E8EC">5 activities</text>
       <rect x="256" width="118" height="34" rx="8" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.12"/>
-      <text x="315" y="22" text-anchor="middle" fill="#E6E8EC">32-Q quiz</text>
+      <text x="315" y="22" text-anchor="middle" fill="#E6E8EC">9-Q quiz</text>
       <rect x="384" width="150" height="34" rx="8" fill="#16A34A" fill-opacity="0.14" stroke="#22C55E" stroke-opacity="0.45"/>
       <text x="459" y="22" text-anchor="middle" fill="#86EFAC">Zero data collected</text>
     </g>

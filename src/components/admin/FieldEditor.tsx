@@ -61,11 +61,11 @@ export function FieldEditor({ node, value, onChange, label }: Props) {
       return (
         <div className="space-y-3">
           <div>
-            <FieldLabel>Block type</FieldLabel>
+            <FieldLabel>{node.tagLabel ?? "Type"}</FieldLabel>
             <select
               className="field mt-1 max-w-xs"
               value={tag}
-              onChange={(e) => onChange(sanitize({ [node.tag]: e.target.value, text: value?.text, title: value?.title }, node))}
+              onChange={(e) => onChange(sanitize({ ...value, [node.tag]: e.target.value }, node))}
             >
               {Object.entries(node.variants).map(([k, v]) => (
                 <option key={k} value={k}>{v.label}</option>

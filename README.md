@@ -9,7 +9,7 @@
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white">
   <img alt="Prisma" src="https://img.shields.io/badge/Prisma-6-2D3748?style=flat-square&logo=prisma&logoColor=white">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql&logoColor=white">
-  <img alt="Privacy: zero personal data" src="https://img.shields.io/badge/privacy-zero_personal_data-16A34A?style=flat-square">
+  <img alt="Privacy: emails never stored" src="https://img.shields.io/badge/privacy-emails_never_stored-16A34A?style=flat-square">
 </p>
 
 <p align="center">
@@ -36,57 +36,59 @@
 </p>
 
 <p align="center">
-  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal&project-name=scam-awareness-portal&repository-name=scam-awareness-portal&env=ADMIN_PASSWORD&envDescription=Password%20for%20the%20%2Fadmin%20dashboard%20%28username%3A%20admin%29&envLink=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal%23-deploying-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D"><img src="https://vercel.com/button" alt="Deploy with Vercel" height="32"></a>
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal&project-name=scam-awareness-portal&repository-name=scam-awareness-portal&env=ADMIN_PASSWORD,EMAIL_HASH_SECRET&envDescription=ADMIN_PASSWORD%3A%20admin%20dashboard%20password%20%28username%20admin%29.%20EMAIL_HASH_SECRET%3A%20any%20long%20random%20string%2C%20never%20change%20it&envLink=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal%23-deploying-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D"><img src="https://vercel.com/button" alt="Deploy with Vercel" height="32"></a>
 </p>
 
 ---
 
 > [!IMPORTANT]
-> **Privacy by design.** No page ever asks for passwords, OTPs, card numbers or personal data.
-> A random token in the link is the only identifier. The name on the certificate is typed and
-> drawn in the browser only; it is never sent to the server or saved.
+> **Privacy by design.** No page ever asks for passwords, OTPs or card numbers.
+> Learners sign in with just their work email, which is never stored: the server keeps only a keyed
+> one-way hash. A random token is the only identifier everything else uses.
 
 <p align="center">
-  <img src="docs/journey.svg" alt="Learner journey: Reveal, Email anatomy, Video, 11 lessons, 2 games and quiz, Certificate" width="100%">
+  <img src="docs/journey.svg" alt="Learner journey: Learning path, four lessons, then the final quiz" width="100%">
 </p>
 
 ## 👀 See it
 
+Learners sign in with **only their work email** (or open their personal link), then land on **one screen** that tells them, within seconds, what to do, in what order and how far along they are. A single **Continue** button always opens the next step.
+
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/01-welcome.png" alt="Welcome page">
-      <p align="center"><b>The reveal.</b> Calm, honest, no blame: "this was a security test".</p>
+      <img src="docs/screenshots/01-learning-path.png" alt="Learning path">
+      <p align="center"><b>The learning path.</b> Four lessons, then the quiz. Done, current and locked at a glance.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/02-email-anatomy.png" alt="Email anatomy with red-flag hotspots">
-      <p align="center"><b>Email anatomy.</b> The lure they clicked, with 7 numbered red flags explained.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/screenshots/03-lessons.png" alt="Lessons">
-      <p align="center"><b>11 lessons.</b> SIM swap, UPI fraud, "digital arrest", deepfakes and more.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/screenshots/04-phish-or-legit.png" alt="Phish or Legit game">
-      <p align="center"><b>Phish or Legit?</b> 23 realistic messages, 12 seconds each, against the clock.</p>
+      <img src="docs/screenshots/02-spot-the-phish.png" alt="Spot the phish activity">
+      <p align="center"><b>Spot the phish.</b> Tap the suspicious parts of the email they clicked.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/05-spot-the-flags.png" alt="Spot the Red Flags game">
-      <p align="center"><b>Spot the Red Flags.</b> Find all 8 tricks in a fake vendor bank-change email.</p>
+      <img src="docs/screenshots/03-matching.png" alt="Matching activity">
+      <p align="center"><b>Matching.</b> Pair each red flag with what it really means.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/06-quiz.png" alt="Final quiz">
-      <p align="center"><b>Final quiz.</b> 10 questions drawn from 32 real scenarios; 80% to pass.</p>
+      <img src="docs/screenshots/04-sort-steps.png" alt="Put-in-order activity">
+      <p align="center"><b>Put in order.</b> Drag, or use the arrows, to order the response steps.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/05-video.png" alt="Short lesson video">
+      <p align="center"><b>Short videos.</b> Under two minutes, with captions and a transcript.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/06-quiz-email-anatomy.png" alt="Quiz email anatomy question">
+      <p align="center"><b>Email anatomy in the quiz.</b> "Tap the sender's real address", "select 3 red flags".</p>
     </td>
   </tr>
   <tr>
     <td colspan="2">
-      <img src="docs/screenshots/07-certificate.png" alt="Certificate">
-      <p align="center"><b>Certificate.</b> Unlocked only after a real pass; download as PNG or print to PDF.</p>
+      <img src="docs/screenshots/07-quiz-result.png" alt="Quiz result">
+      <p align="center"><b>A simple result.</b> Score, pass or try again, and the four things to remember.</p>
     </td>
   </tr>
 </table>
@@ -94,34 +96,62 @@
 ### 📱 Works on phones too
 
 <p align="center">
-  <img src="docs/screenshots/08-mobile-welcome.png" alt="Mobile welcome page" width="260">
+  <img src="docs/screenshots/08-mobile-path.png" alt="Mobile learning path" width="260">
   &nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/09-mobile-lesson.png" alt="Mobile lesson page" width="260">
+  <img src="docs/screenshots/09-mobile-real-or-fake.png" alt="Mobile real-or-fake activity" width="260">
 </p>
 
 ## 📚 What's inside
 
-The course is written for Indian employees and their families, using real scam patterns
-rather than theory. Every lesson ends with what to do.
+About 20 minutes in total. Each lesson is a few short screens: a **micro-read** (2–4 cards of 1–3 lines),
+**one to three activities** with instant, friendly feedback, a **short video**, and a **one-line takeaway**.
 
-| # | Lesson | What learners walk away with |
-| :-: | --- | --- |
-| 1 | How phishing works today | The channels (email, SMS, WhatsApp, calls, QR, search ads) and the attacker's playbook |
-| 2 | The red flags | Eight signs to check, and why perfect grammar no longer means safe |
-| 3 | Check before you click | Reading a URL right to left, previewing links and QR codes, verifying on a second channel |
-| 4 | Telecom and SIM scams | Fake KYC, SIM swap, call-forwarding codes, eSIM fraud, Sanchar Saathi tools |
-| 5 | UPI, payment and money scams | "Enter PIN to receive", fake payment proof, .apk malware, task-job scams |
-| 6 | Impersonation and "digital arrest" | How the scam unfolds and why no agency arrests anyone over video call |
-| 7 | Workplace and business email fraud | CEO fraud, vendor bank changes, fake IT, MFA fatigue, QR phishing |
-| 8 | AI-powered scams | Deepfake calls and voice clones, and the callback and code-word defences |
-| 9 | Protecting your accounts and data | Passphrases, password managers, MFA, passkeys, DPDP Act basics |
-| 10 | **If you've been phished** | Step-by-step recovery for work and for personal money loss (1930, cybercrime.gov.in) |
-| 11 | How to report | The right channel at work and on your personal phone |
+| # | Lesson | Activities | Video |
+| :-: | --- | --- | --- |
+| 1 | How you got phished | Spot the phish (the email they clicked) | What just happened |
+| 2 | Spotting phishing | Matching · Spot the flags in a parcel scam · Real or fake | How to read a link |
+| 3 | How to protect yourself | Flip cards (key terms) · Rank emails safest → most suspicious | MFA in 90 seconds |
+| 4 | What to do if you clicked | Put the response steps in order · Real or fake follow-up scams · Who to contact | Reporting a phish |
+| ✓ | **Final quiz** | 9 questions: email anatomy (tap the sender address, find the real link, select red flags, spot the risky attachment) plus scenarios. 80% to pass, unlimited retakes. | |
 
 > [!NOTE]
-> All course copy lives in [`src/lib/content.ts`](src/lib/content.ts) and can be changed
-> without code from the admin **Content editor**. Have your security team review facts and
-> helpline numbers against official sources before each campaign.
+> All course content lives in [`src/lib/content.ts`](src/lib/content.ts) and can be changed
+> without code from the admin **Content editor**. The lesson videos start as a placeholder clip:
+> upload real ones (MP4, or paste a YouTube link) before a campaign, and have your security
+> team review facts and helpline numbers against official sources.
+
+### ✏️ Adding or editing a lesson
+
+A lesson is a list of **screens** (blocks) that the learner steps through in order, then a takeaway:
+
+```ts
+{
+  slug: "spotting-phishing",           // logged when the lesson is finished; keep it stable
+  title: "Spotting phishing",
+  summary: "The tricks attackers use…",  // one line on the learning path
+  minutes: 4,
+  blocks: [
+    { type: "cards", title: "…", cards: [{ title: "Pressure", text: "…" }] },
+    { type: "matching", prompt: "…", pairs: [{ left: "…", right: "…" }] },
+    { type: "video", title: "…", src: "/media/clip.mp4", captions: "", transcript: ["…"] },
+    { type: "realOrFake", prompt: "…", items: [{ fromName, from, subject, preview, phish: true, why }] },
+  ],
+  takeaway: "Pressure, an odd sender or a link that doesn't match is reason enough to stop.",
+}
+```
+
+| Block `type` | What the learner does | Component |
+| --- | --- | --- |
+| `cards` | Reads 2–4 short cards | `ReadCards` |
+| `video` | Watches a clip (file or YouTube). No captions file? They're built from the transcript. | `VideoBlock` |
+| `matching` | Pairs items with their meaning | `Matching` |
+| `sort` | Puts items in order (list them in the correct order; they're shuffled) | `SortList` |
+| `spot` | Taps the red flags in a mock email | `SpotThePhish` |
+| `realOrFake` | Classifies messages one by one (tap, swipe or arrow keys) | `RealOrFake` |
+| `flip` | Turns over key-term cards | `FlipCards` |
+
+**Without code:** *Admin → Content editor → Lessons*. Add a lesson, then add screens and pick each screen's type; the form changes to match. Reorder with the arrows and press **Save changes**.
+**In code:** edit `lessons` in [`src/lib/content.ts`](src/lib/content.ts). The components live in [`src/components/learn/activities/`](src/components/learn/activities) and are mapped by type in [`blocks.tsx`](src/components/learn/blocks.tsx). Quiz questions work the same way (`choice`, `part`, `flags` in `quiz`).
 
 ## 🚀 Quick start
 
@@ -150,8 +180,9 @@ npm run dev            # http://localhost:3000
 
 | Try this URL | What you see |
 | --- | --- |
-| `/t/demo` | A fresh learner starting from the reveal page |
-| `/t/demo-done` | A learner who already passed, certificate unlocked |
+| `/` | The sign-in page. Try `demo@company.example` (fresh) or `done@company.example` (finished) |
+| `/t/demo` | A fresh learner on the learning path |
+| `/t/demo-done` | A learner who has finished everything (lessons open for review) |
 | `/t/does-not-exist` | The friendly "invalid link" page |
 | `/admin` | The dashboard (sign in with `ADMIN_USER` / `ADMIN_PASSWORD` from `.env`) |
 
@@ -174,7 +205,7 @@ npm run dev            # http://localhost:3000
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/12-admin-content-editor.png" alt="Content editor">
-      <p align="center"><b>Content editor.</b> Change every word, lesson, card and question without code.</p>
+      <p align="center"><b>Content editor.</b> Change every lesson, activity, video and question without code.</p>
     </td>
   </tr>
 </table>
@@ -183,11 +214,11 @@ npm run dev            # http://localhost:3000
 
 - Headline cards: started, completed, completion rate, in progress, average quiz score, typical time to finish
 - "What this means": takeaways generated from the numbers
-- Donut charts for current stage and quiz bands, a drop-off chart, completion by department, started vs completed over time
+- Donut charts for current stage (just started → in the lessons → lessons done → completed) and quiz bands, a lesson-by-lesson drop-off chart, completion by department, started vs completed over time
 - Trainee table with search, filters and CSV export
 - **PDF reports:** one per person (`/api/admin/report/<token>`), a group report, or the group report plus every person in one file. Layouts live in [`src/lib/pdf-report.ts`](src/lib/pdf-report.ts).
 
-**Content editor.** Sections for General, Welcome, Email anatomy, Video, Lessons, Games, Quiz and Certificate. Edits go live only when you press **Save changes**; you can discard, restore a section's defaults, or reset everything. Videos can be uploaded (MP4/WebM, up to 500 MB) or linked. Content is stored as one JSON row (`SiteContent`), validated against [`src/lib/content-schema.ts`](src/lib/content-schema.ts), with anything missing falling back to the defaults.
+**Content editor.** Sections for General, Learning path, Lessons and Quiz. Edits go live only when you press **Save changes**; you can discard, restore a section's defaults, or reset everything. Lesson videos can be uploaded (MP4/WebM, up to 500 MB), linked, or pasted as a YouTube link. Content is stored as one JSON row (`SiteContent`), validated against [`src/lib/content-schema.ts`](src/lib/content-schema.ts), with anything missing falling back to the defaults.
 
 > [!WARNING]
 > `/admin` is protected by env credentials and a signed (HMAC) httpOnly cookie. With no `ADMIN_PASSWORD` set, admin login is disabled. **Replace this with SSO before production.**
@@ -207,21 +238,18 @@ flowchart LR
 ### Tokens and privacy
 
 - Each recipient gets one `Employee` row with a random, unguessable `token`; their link is `https://<host>/t/<token>`.
-- The site never asks who you are. Every event is stored against the token.
-- `POST /api/events` accepts only course events (`link_clicked`, `video_progress`, `video_completed`, `lesson_completed`, `game_played`, `quiz_passed`) with a short structured value (regex `^[a-z0-9:/.\-]{1,40}$`). Free text can't get in, and repeats are deduped.
+- **Email sign-in:** the home page asks only for a work email. The server computes `HMAC-SHA256(EMAIL_HASH_SECRET, lower-cased email)`, looks up `Employee.emailHash`, remembers the token in an httpOnly cookie and opens `/t/<token>`. The address is never stored or logged, and only imported employees can sign in. See [`src/lib/email-hash.ts`](src/lib/email-hash.ts).
+- Every event is stored against the token.
+- `POST /api/events` accepts only course events (`link_clicked`, `lesson_completed`, `quiz_passed`) with a short structured value: a lesson slug or a score (regex `^[a-z0-9.-]{1,40}$`). Free text can't get in, and repeats are deduped.
 - `Employee.name` is optional, for admin reference only. Learner pages never display it.
 
-Create real tokens from a CSV (`department,name`, name optional):
+Create real tokens from a CSV (`email,department,name`, name optional). Run it with the same `EMAIL_HASH_SECRET` as the live site so the emails match:
 
 ```bash
 npx tsx scripts/import-employees.ts recipients.csv "Q1 KYC lure" https://training.example
 ```
 
-This creates the campaign and employees, logs `email_sent`, and writes `recipients.links.csv` with one link per person.
-
-### The seek-locked video player
-
-[`src/components/SeekLockedPlayer.tsx`](src/components/SeekLockedPlayer.tsx) (heavily commented) tracks the furthest point reached through normal playback. Seeking only works backwards or up to that point, forward jumps snap back, speed is capped at 1×, playback pauses when the tab is hidden, and progress resumes after a refresh. It logs progress at 25 / 50 / 75 / 100%, then unlocks for free rewatching. It's a UX control, not DRM, which is fine for awareness training.
+This creates the campaign and employees (storing only email hashes), logs `email_sent`, and writes `recipients.links.csv` with one personal link per person. Someone already imported keeps their progress.
 
 <details>
 <summary><b>Connecting GoPhish</b></summary>
@@ -255,8 +283,8 @@ Everything visual lives in [`src/config/brand.ts`](src/config/brand.ts):
 - `colors`: primary red, ink, surfaces, and the green/amber pair used only for feedback. These become CSS variables and Tailwind tokens, so you never edit colours anywhere else.
 - `logoPath`: drop the official logo in `public/brand/` and set the path. While it's `null`, a neutral text wordmark is shown. **No real logo is bundled.**
 - `companyName`, `securityTeam`, `reportEmail`, `reportButtonName`: names used in the copy.
-- `course.videoSrc`: defaults to a short public-domain placeholder clip. Put your video at `public/video/training.mp4`.
-- Font: [`src/config/font.ts`](src/config/font.ts). Look and density: one compact frame (`AppShell.tsx` + `CompactNav.tsx`) and one commented "Compact density" block in `globals.css`.
+- `course.videoSrc`: the placeholder clip every lesson video starts with. Replace each lesson’s video in the Content editor.
+- Font: [`src/config/font.ts`](src/config/font.ts). Look: learner pages use the commented "Learner pages" block in `globals.css` (calm, one red call-to-action per screen); the admin console uses the "Compact density" block.
 
 </details>
 
@@ -264,44 +292,48 @@ Everything visual lives in [`src/config/brand.ts`](src/config/brand.ts):
 
 ### One click
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal&project-name=scam-awareness-portal&repository-name=scam-awareness-portal&env=ADMIN_PASSWORD&envDescription=Password%20for%20the%20%2Fadmin%20dashboard%20%28username%3A%20admin%29&envLink=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal%23-deploying-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal&project-name=scam-awareness-portal&repository-name=scam-awareness-portal&env=ADMIN_PASSWORD,EMAIL_HASH_SECRET&envDescription=ADMIN_PASSWORD%3A%20admin%20dashboard%20password%20%28username%20admin%29.%20EMAIL_HASH_SECRET%3A%20any%20long%20random%20string%2C%20never%20change%20it&envLink=https%3A%2F%2Fgithub.com%2Fgithub042project%2Fscam-awareness-portal%23-deploying-to-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
-The button copies this repo into your GitHub account, creates a **Neon Postgres** database, asks for an **`ADMIN_PASSWORD`**, and deploys. The build command comes from [`vercel.json`](vercel.json) (`npm run build:deploy`): it runs `prisma migrate deploy`, seeds demo data **only if the database is empty**, then `next build`. Redeploys never wipe data. When it finishes you get a live link such as `https://scam-awareness-portal.vercel.app`; try `/t/demo` and `/admin`.
+The button copies this repo into your GitHub account, creates a **Neon Postgres** database, asks for an **`ADMIN_PASSWORD`** and an **`EMAIL_HASH_SECRET`** (any long random string; never change it), and deploys. The build command comes from [`vercel.json`](vercel.json) (`npm run build:deploy`): it runs `prisma migrate deploy`, seeds demo data **only if the database is empty**, then `next build`. Redeploys never wipe data. When it finishes you get a live link such as `https://scam-awareness-portal.vercel.app`; try `/t/demo` and `/admin`.
 
 ### Manually
 
 1. Import the repo at [vercel.com/new](https://vercel.com/new).
 2. **Database:** *Storage → Create Database → Neon*, then connect it to the project. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-3. **Admin login:** set `ADMIN_PASSWORD` under *Settings → Environment Variables* (`ADMIN_USER` and `ADMIN_SESSION_SECRET` are optional).
+3. **Secrets:** under *Settings → Environment Variables* set `ADMIN_PASSWORD` and `EMAIL_HASH_SECRET` (a long random string you never change; without it email sign-in is off). `ADMIN_USER` and `ADMIN_SESSION_SECRET` are optional.
 4. Deploy. `vercel.json` already sets the build command.
 
-Hosted serverless platforms have a read-only disk, so host the training video on a file server or CDN and paste its link in the Content editor. Before a real campaign, delete the demo campaign so the dashboard only shows real recipients.
+Hosted serverless platforms have a read-only disk, so host lesson videos on a file server, CDN or YouTube and paste their links in the Content editor. Before a real campaign, delete the demo campaign so the dashboard only shows real recipients.
 
 ## 📁 Project map
 
 ```
 prisma/schema.prisma        Campaign · Employee · Event (Postgres)
-prisma/seed.ts              demo data (fixed RNG seed, ~50 employees, ~200 events)
+prisma/seed.ts              demo data (fixed RNG seed, ~50 employees, ~150 events)
 scripts/import-employees.ts real recipients → tokens + links
-src/config/brand.ts         ← brand kit (colours, logo, copy, video)
-src/lib/content.ts          ← all course copy, quiz pool, game data
+src/config/brand.ts         ← brand kit (colours, logo, copy)
+src/lib/content.ts          ← all course content: lessons, activities, quiz
 src/lib/content-schema.ts   editor form + validation for saved content
+src/lib/email-hash.ts       email → keyed one-way hash for sign-in
+src/lib/path.ts             the learning path (done / current / locked)
 src/lib/events.ts           event vocabulary + allow-lists
 src/lib/stats.ts            dashboard aggregation (pure reducer)
 src/lib/pdf-report.ts       PDF layouts (person + group)
-src/components/SeekLockedPlayer.tsx
+src/components/learn/*      LearningPath · LessonPlayer · QuizPlayer
+src/components/learn/activities/*   ReadCards · VideoBlock · Matching · SortList
+                                    SpotThePhish · RealOrFake · FlipCards
 src/components/dashboard/Dashboard.tsx
-src/components/games/*      Phish or Legit · Spot the Red Flags
-src/app/t/[token]/*         course pages
+src/app/page.tsx            learner sign-in (work email only)
+src/app/t/[token]/*         learning path, /lesson/[slug], /quiz
 src/app/admin/*             login, dashboard, content editor
 src/app/api/events          the only write endpoint
 ```
 
 ## ♿ Accessibility
 
-- Skip link, visible focus ring everywhere, and every control works from the keyboard (player, both games, quiz, lesson list).
+- Skip link, visible focus ring everywhere, and every activity works from the keyboard: options are buttons, sorting has ↑ / ↓ buttons, real-or-fake takes ← / →, and each new screen moves focus to its heading.
 - Colour pairs meet WCAG AA, and feedback never relies on colour alone: there's always an icon and text.
-- Live regions announce feedback, `prefers-reduced-motion` turns animations off, and the video has a text "key takeaways" alternative. Add real captions (`<track>`) when the final video is ready.
+- Live regions announce feedback, `prefers-reduced-motion` turns animations off, and every video has captions (a WebVTT file, or ones generated from its transcript) plus a readable transcript.
 
 ---
 

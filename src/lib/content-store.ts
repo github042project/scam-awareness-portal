@@ -4,7 +4,7 @@
  */
 import { db } from "./db";
 import { defaultContent, type CourseContent } from "./content";
-import { sanitizeContent } from "./content-schema";
+import { CONTENT_VERSION, sanitizeContent, toStored } from "./content-schema";
 
 const KEY = "course";
 
@@ -24,11 +24,13 @@ export async function getContentWithMeta() {
 }
 
 export async function saveContent(raw: unknown) {
-  const content = sanitizeContent(raw);
+  // The editor always sends the current format
+  const content = sanitizeContent({ ...(raw as object), version: CONTENT_VERSION });
+  const data = toStored(content) as object;
   const row = await db.siteContent.upsert({
     where: { key: KEY },
-    create: { key: KEY, data: content as object },
-    update: { data: content as object },
+    create: { key: KEY, data },
+    update: { data },
   });
   return { content, updatedAt: row.updatedAt.toISOString() };
 }

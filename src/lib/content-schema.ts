@@ -10,7 +10,7 @@
  * Missing fields fall back to the defaults in src/lib/content.ts, so adding a
  * new field later never breaks content that was saved earlier.
  */
-import { defaultContent, type CourseContent } from "./content";
+import { defaultContent, EMAIL_PARTS, type CourseContent } from "./content";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -23,7 +23,7 @@ export type Node =
   | { t: "object"; label?: string; help?: string; fields: Record<string, Node>; optional?: { add: string; make: () => any } }
   | { t: "list"; label: string; help?: string; of: Node; make: () => any; max: number; min?: number; itemTitle?: (v: any, i: number) => string }
   | { t: "map"; label: string; help?: string; of: Node; make: () => any; max: number }
-  | { t: "union"; tag: string; variants: Record<string, { label: string; fields: Record<string, Node> }> };
+  | { t: "union"; tag: string; tagLabel?: string; variants: Record<string, { label: string; fields: Record<string, Node> }> };
 
 const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
 const text = (label: string, extra: Partial<Extract<Node, { t: "text" }>> = {}): Node => ({ t: "text", label, ...extra });
@@ -80,28 +80,119 @@ const email = (label: string): Node => ({
   },
 });
 
+/* ---------- lesson blocks ---------- */
+
+const listOf = (label: string, of: Node, make: () => any, max: number, itemTitle: (v: any, i: number) => string, min?: number): Node => ({
+  t: "list", label, of, make, max, min, itemTitle,
+});
+
 const block: Node = {
   t: "union",
   tag: "type",
+  tagLabel: "Screen type",
   variants: {
-    p: { label: "Paragraph", fields: { text: long("Text") } },
-    h: { label: "Sub-heading", fields: { text: text("Heading") } },
-    list: { label: "Bullet list", fields: { items: textList("Bullets", "Bullet") } },
-    steps: {
-      label: "Numbered steps",
+    cards: {
+      label: "Read: 2–4 short cards",
       fields: {
-        items: {
-          t: "list", label: "Steps", of: { t: "object", fields: { title: text("Title"), text: long("Text") } },
-          make: () => ({ title: "", text: "" }), max: 12, itemTitle: (v) => v.title || "New step",
-        },
+        title: text("Heading"),
+        cards: listOf("Cards", { t: "object", fields: { title: text("Card title"), text: long("Text (1–3 short lines)", { max: 300 }) } },
+          () => ({ title: "", text: "" }), 4, (v) => v.title || "New card", 1),
       },
     },
-    callout: {
-      label: "Callout box",
+    video: {
+      label: "Watch: short video",
       fields: {
-        tone: { t: "choice", label: "Style", options: [{ value: "tip", label: "💡 Tip (red)" }, { value: "warn", label: "⚠️ Warning (amber)" }] },
-        title: text("Title"),
-        text: long("Text"),
+        title: text("Video title"),
+        src: text("Video", { upload: "video", max: 1000, help: "Upload an MP4/WebM, paste a direct link to one, or paste a YouTube link. Keep it under 2 minutes." }),
+        captions: text("Captions file (optional)", { max: 1000, help: "Link to a WebVTT (.vtt) file. Leave blank to build captions from the transcript." }),
+        transcript: textList("Transcript (one line per caption)", "Line", 30, "Also shown as the text alternative to the video."),
+      },
+    },
+    matching: {
+      label: "Activity: matching",
+      fields: {
+        prompt: text("Instruction"),
+        pairs: listOf("Pairs", { t: "object", fields: { left: text("Item"), right: text("Its match") } },
+          () => ({ left: "", right: "" }), 6, (v) => `${v.left || "Item"} → ${v.right || "match"}`, 2),
+      },
+    },
+    sort: {
+      label: "Activity: put in order",
+      fields: {
+        prompt: text("Instruction"),
+        items: { ...(textList("Items, in the CORRECT order (shuffled for the learner)", "Item", 6) as any), min: 2 },
+        topLabel: text("Label above the list", { max: 30 }),
+        bottomLabel: text("Label below the list", { max: 30 }),
+        explain: long("Explanation shown when solved", { max: 300 }),
+      },
+    },
+    spot: {
+      label: "Activity: spot the phish",
+      fields: { prompt: text("Instruction"), email: email("The email") },
+    },
+    realOrFake: {
+      label: "Activity: real or fake",
+      fields: {
+        prompt: text("Instruction"),
+        items: listOf("Messages", {
+          t: "object",
+          fields: {
+            phish: { t: "bool", label: "This message is fake (phishing)" },
+            fromName: text("Sender name"),
+            from: text("Sender address"),
+            subject: text("Subject"),
+            preview: long("Preview text", { max: 300 }),
+            why: long("Why (shown after answering)", { max: 300 }),
+          },
+        }, () => ({ phish: true, fromName: "", from: "", subject: "", preview: "", why: "" }), 10, (v) => `${v.phish ? "Fake" : "Real"} · ${v.subject || "New message"}`, 2),
+      },
+    },
+    flip: {
+      label: "Activity: flip cards (key terms)",
+      fields: {
+        prompt: text("Instruction"),
+        cards: listOf("Cards", { t: "object", fields: { front: text("Term", { max: 40 }), back: long("Meaning", { max: 200 }) } },
+          () => ({ front: "", back: "" }), 6, (v) => v.front || "New card", 2),
+      },
+    },
+  },
+};
+
+/* ---------- quiz questions ---------- */
+
+const question: Node = {
+  t: "union",
+  tag: "kind",
+  tagLabel: "Question type",
+  variants: {
+    choice: {
+      label: "Multiple choice / scenario",
+      fields: {
+        id: { t: "id", prefix: "q" },
+        q: long("Question"),
+        scenario: long("Scenario (optional)", { help: "A short situation shown in a box above the answers." }),
+        withEmail: { t: "bool", label: "Show the quiz email above the answers" },
+        options: textList("Answer options", "Option", 6),
+        answer: { t: "number", label: "Correct option number", min: 1, max: 6, oneBased: true, help: "1 = the first option above." },
+        explain: long("Explanation"),
+      },
+    },
+    part: {
+      label: "Email anatomy: tap a part",
+      fields: {
+        id: { t: "id", prefix: "q" },
+        q: long("Question"),
+        part: { t: "choice", label: "Correct part of the email", options: Object.entries(EMAIL_PARTS).map(([value, label]) => ({ value, label })) },
+        explain: long("Explanation"),
+      },
+    },
+    flags: {
+      label: "Email anatomy: select red flags",
+      fields: {
+        id: { t: "id", prefix: "q" },
+        q: long("Question"),
+        need: { t: "number", label: "How many red flags to select", min: 1, max: 6 },
+        explain: long("Explanation"),
       },
     },
   },
@@ -115,117 +206,64 @@ export const contentSchema: Extract<Node, { t: "object" }> = {
     org: {
       t: "object", label: "Organisation",
       fields: {
-        companyName: text("Company name", { max: 60, help: "Shown in the logo and on the certificate." }),
+        companyName: text("Company name", { max: 60, help: "Shown in the logo." }),
         securityTeam: text("Security team name", { max: 80 }),
         reportEmail: text("Report-phishing mailbox", { max: 120 }),
         reportButtonName: text("Name of the report button in Outlook / Gmail", { max: 60 }),
       },
     },
     footer: long("Footer note (shown on every course page)"),
-    welcome: {
-      t: "object", label: "Welcome page",
+    home: {
+      t: "object", label: "Learning path header",
       fields: {
-        badge: text("Small label above the headline"),
-        headline: text("Headline"),
-        highlight: text("Highlighted words", { help: "These words of the headline are drawn in red. They must appear in the headline exactly." }),
-        intro: long("Intro paragraph"),
-        body: long("Second paragraph"),
-        bullets: textList("What you'll do (checklist)", "Item", 8),
-        cta: text("Start button text", { max: 40 }),
-        privacyNote: long("Privacy note"),
+        title: text("Headline (why the learner is here)", { max: 80 }),
+        intro: long("One line under the headline", { max: 240 }),
+        privacyNote: text("Privacy note (footer)", { max: 160 }),
       },
     },
-    anatomy: { t: "object", label: "Page text", fields: { title: text("Title"), intro: long("Intro") } },
-    anatomyEmail: email("The simulated phishing email"),
-    video: {
-      t: "object", label: "Video",
-      fields: {
-        title: text("Video title"),
-        intro: long("Intro under the title"),
-        src: text("Video file", { upload: "video", max: 1000, help: "Upload an MP4/WebM, or paste a direct link to a video file (must end in .mp4 / .webm, not a YouTube page)." }),
-        poster: text("Cover image (optional)", { upload: "image", max: 1000, help: "Shown before the video starts. Leave blank for none." }),
-        takeawaysTitle: text("Side panel title"),
-        takeaways: textList("Key takeaways", "Takeaway", 10, "Also serves as the text alternative to the video for accessibility."),
-      },
-    },
-    lessonsPage: { t: "object", label: "Page text", fields: { title: text("Title"), intro: long("Intro") } },
     lessons: {
-      t: "list", label: "Lessons", max: 20, min: 1,
+      t: "list", label: "Lessons", max: 12, min: 1,
+      help: "Learners take lessons in this order, then the quiz. Each lesson needs at least one activity and one video.",
       of: {
         t: "object",
         fields: {
           slug: { t: "id", prefix: "lesson" },
-          title: text("Title"),
-          emoji: text("Emoji", { max: 4 }),
-          minutes: { t: "number", label: "Reading time (minutes)", min: 1, max: 60 },
+          title: text("Title", { max: 80 }),
+          summary: text("One-line summary (shown on the path)", { max: 120 }),
+          minutes: { t: "number", label: "Time (minutes)", min: 1, max: 30 },
           blocks: {
-            t: "list", label: "Content blocks", of: block, max: 30, make: () => ({ type: "p", text: "" }),
-            itemTitle: (v) => {
-              const name = (block as any).variants[v.type]?.label ?? "Block";
-              const preview = v.text || v.title || v.items?.[0]?.title || v.items?.[0] || "";
-              return `${name}${preview ? ": " + String(preview).slice(0, 50) : ""}`;
+            t: "list", label: "Screens", help: "Shown one at a time, in this order. Mix reading, activities and a short video.", of: block, max: 12, min: 1,
+            make: () => ({ type: "cards", title: "", cards: [{ title: "", text: "" }] }),
+            itemTitle: (v, i) => {
+              const name = (block as any).variants[v.type]?.label ?? "Screen";
+              const preview = v.title || v.prompt || "";
+              return `${i + 1}. ${name}${preview ? ": " + String(preview).slice(0, 45) : ""}`;
             },
           },
+          takeaway: text("Takeaway (one line, shown on the last screen)", { max: 160 }),
         },
       },
-      make: () => ({ slug: uid("lesson"), title: "New lesson", emoji: "📘", minutes: 2, blocks: [{ type: "p", text: "" }] }),
-      itemTitle: (v, i) => `${i + 1}. ${v.emoji ?? ""} ${v.title || "Untitled lesson"}`,
+      make: () => ({
+        slug: uid("lesson"), title: "New lesson", summary: "", minutes: 3, takeaway: "",
+        blocks: [{ type: "cards", title: "", cards: [{ title: "", text: "" }] }],
+      }),
+      itemTitle: (v, i) => `${i + 1}. ${v.title || "Untitled lesson"}`,
     },
-    gamesPage: {
-      t: "object", label: "Page text",
-      fields: {
-        title: text("Title"),
-        intro: long("Intro"),
-        phishOrLegit: { t: "object", label: "Game 1 card", fields: { title: text("Name"), blurb: text("One-line description") } },
-        spotTheFlags: { t: "object", label: "Game 2 card", fields: { title: text("Name"), blurb: text("One-line description") } },
-      },
-    },
-    phishCards: {
-      t: "list", label: "Phish or Legit? — inbox cards", max: 40, min: 2,
-      help: "Each game round shows 10 random cards. Keep a healthy mix of phishing and legitimate emails.",
-      of: {
-        t: "object",
-        fields: {
-          id: { t: "id", prefix: "card" },
-          phish: { t: "bool", label: "This is a phishing email" },
-          fromName: text("Sender name"),
-          from: text("Sender address"),
-          subject: text("Subject"),
-          preview: long("Preview text"),
-          why: long("Explanation shown after answering"),
-        },
-      },
-      make: () => ({ id: uid("card"), phish: true, fromName: "", from: "", subject: "", preview: "", why: "" }),
-      itemTitle: (v) => `${v.phish ? "🎣 Phish" : "✅ Legit"} · ${v.subject || "New card"}`,
-    },
-    spotEmail: email("Spot the Red Flags — the email"),
     quizPage: {
       t: "object", label: "Quiz settings",
       fields: {
-        title: text("Title"),
-        intro: long("Intro"),
+        title: text("Title", { max: 60 }),
+        intro: long("Intro", { max: 240 }),
         passMark: { t: "number", label: "Pass mark (%)", min: 10, max: 100 },
-        quizLength: { t: "number", label: "Questions per attempt", min: 1, max: 40, help: "Drawn at random from the question bank below." },
       },
     },
-    quizPool: {
-      t: "list", label: "Question bank", max: 80, min: 1,
-      of: {
-        t: "object",
-        fields: {
-          id: { t: "id", prefix: "q" },
-          q: long("Question"),
-          options: textList("Answer options", "Option", 6),
-          answer: { t: "number", label: "Correct option number", min: 1, max: 6, oneBased: true, help: "1 = the first option above. Options are shuffled for each employee." },
-          explain: long("Explanation"),
-        },
-      },
-      make: () => ({ id: uid("q"), q: "", options: ["", "", "", ""], answer: 0, explain: "" }),
+    quizEmail: email("Quiz email (used by email-anatomy questions)"),
+    quiz: {
+      t: "list", label: "Questions", max: 15, min: 1,
+      help: "Asked in this order. Aim for 8–10, mixing email-anatomy questions with short scenarios.",
+      of: question,
+      make: () => ({ kind: "choice", id: uid("q"), q: "", scenario: "", withEmail: false, options: ["", "", "", ""], answer: 0, explain: "" }),
       itemTitle: (v, i) => `Q${i + 1}. ${v.q || "New question"}`,
-    },
-    certificate: {
-      t: "object", label: "Certificate",
-      fields: { title: text("Page title"), intro: long("Intro"), courseName: text("Course name printed on the certificate") },
     },
   },
 };
@@ -233,14 +271,11 @@ export const contentSchema: Extract<Node, { t: "object" }> = {
 /** Admin editor sections → which top-level content keys each one shows. */
 export const SECTIONS = [
   { key: "general", label: "General", keys: ["org", "footer"], blurb: "Company name, team, report mailbox and footer." },
-  { key: "welcome", label: "Welcome page", keys: ["welcome"], blurb: "The first screen employees see after clicking." },
-  { key: "anatomy", label: "Email anatomy", keys: ["anatomy", "anatomyEmail"], blurb: "The annotated phishing email and its red flags." },
-  { key: "video", label: "Video", keys: ["video"], blurb: "Swap the training video, its title and takeaways." },
-  { key: "lessons", label: "Lessons", keys: ["lessonsPage", "lessons"], blurb: "Add, remove, reorder and edit lessons." },
-  { key: "games", label: "Games", keys: ["gamesPage", "phishCards", "spotEmail"], blurb: "Inbox cards and the Spot-the-flags email." },
-  { key: "quiz", label: "Quiz", keys: ["quizPage", "quizPool"], blurb: "Pass mark, number of questions and the question bank." },
-  { key: "certificate", label: "Certificate", keys: ["certificate"], blurb: "Wording on the completion certificate." },
+  { key: "home", label: "Learning path", keys: ["home"], blurb: "The headline learners see first." },
+  { key: "lessons", label: "Lessons", keys: ["lessons"], blurb: "Add, reorder and edit lessons, their activities and videos." },
+  { key: "quiz", label: "Quiz", keys: ["quizPage", "quizEmail", "quiz"], blurb: "Pass mark, the quiz email and the questions." },
 ] as const satisfies readonly { key: string; label: string; keys: readonly (keyof CourseContent)[]; blurb: string }[];
+
 
 export type SectionKey = (typeof SECTIONS)[number]["key"];
 
@@ -315,13 +350,23 @@ function fixEmailFlags(e: any) {
   e.body?.forEach((p: any[]) => p.forEach(fix));
 }
 
+/**
+ * Content saved before the course redesign (schema 1) had a different
+ * lesson and quiz format. Those parts are dropped so the new defaults are
+ * used; company names, team and footer carry over.
+ */
+export const CONTENT_VERSION = 2;
+
 /** The one function every save and every read goes through. */
 export function sanitizeContent(raw: unknown): CourseContent {
+  let src: Record<string, any> = isObj(raw) ? raw : {};
+  if (src.version !== CONTENT_VERSION) src = { org: src.org, footer: src.footer };
   // Anything missing (e.g. a field added in a later version) falls back to the default
-  const c = sanitize(isObj(raw) ? raw : {}, contentSchema, defaultContent) as CourseContent;
-  fixEmailFlags(c.anatomyEmail);
-  fixEmailFlags(c.spotEmail);
-  for (const q of c.quizPool) {
+  const c = sanitize(src, contentSchema, defaultContent) as CourseContent;
+  fixEmailFlags(c.quizEmail);
+  for (const l of c.lessons) for (const b of l.blocks) if (b.type === "spot") fixEmailFlags(b.email);
+  for (const q of c.quiz) {
+    if (q.kind !== "choice") continue;
     if (q.options.length < 2) q.options = [...q.options, "Option A", "Option B"].slice(0, 2);
     q.answer = Math.min(q.answer, q.options.length - 1);
   }
@@ -334,8 +379,11 @@ export function sanitizeContent(raw: unknown): CourseContent {
     }
   };
   dedupe(c.lessons, "slug", "lesson");
-  dedupe(c.quizPool, "id", "q");
-  dedupe(c.phishCards, "id", "card");
-  c.quizPage.quizLength = Math.min(c.quizPage.quizLength, c.quizPool.length);
+  dedupe(c.quiz, "id", "q");
   return c;
+}
+
+/** What gets stored: the sanitised content plus its format version. */
+export function toStored(c: CourseContent) {
+  return { ...c, version: CONTENT_VERSION };
 }

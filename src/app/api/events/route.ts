@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { CLIENT_EVENT_TYPES, DEDUPED_TYPES, isEventType } from "@/lib/events";
 
-const VALUE_RE = /^[a-z0-9:/.\-]{1,40}$/i; // slugs, "game:7/10", "90"
+const VALUE_RE = /^[a-z0-9.-]{1,40}$/i; // lesson slugs, quiz score "90"
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
 
   if (DEDUPED_TYPES.includes(type)) {
     const dupe = await db.event.findFirst({
-      where: { token, type, ...(type === "lesson_completed" || type === "video_progress" ? { value: value as string } : {}) },
+      where: { token, type, ...(type === "lesson_completed" ? { value: value as string } : {}) },
       select: { id: true },
     });
     if (dupe) return NextResponse.json({ ok: true, deduped: true });

@@ -10,7 +10,7 @@
 import { db } from "./db";
 import { getContent } from "./content-store";
 
-export const STAGES = ["Just started", "Watching video", "Video done", "Completed"] as const;
+export const STAGES = ["Just started", "In the lessons", "Lessons done", "Completed"] as const;
 export type Stage = (typeof STAGES)[number];
 
 export type UserRow = {
@@ -20,11 +20,9 @@ export type UserRow = {
   stage: Stage;
   startedAt: string;
   completedAt: string | null;
-  videoPct: number;
   lessons: number;
-  games: number;
   score: number | null;
-  /** Overall course progress 0–100 (video, lessons, games, quiz weighted equally) */
+  /** Overall course progress 0–100: each lesson and the quiz count as one step */
   progress: number;
 };
 
@@ -69,12 +67,14 @@ export async function getDashboardData(campaignId?: string | null): Promise<Dash
   return {
     campaigns: campaigns.map((c) => ({ id: c.id, name: c.name, sentAt: c.sentAt.toISOString() })),
     campaignId: campaignId ?? null,
-    ...buildDashboard(employees, events, content.lessons.length, content.quizPage.passMark),
+    ...buildDashboard(employees, events, content.lessons, content.quizPage.passMark),
   };
 }
 
 /** Pure reducer: employees + events → training dashboard numbers. */
-export function buildDashboard(employees: Emp[], events: Ev[], lessonsTotal: number, passMark: number) {
+export function buildDashboard(employees: Emp[], events: Ev[], lessonList: { slug: string; title: string }[], passMark: number) {
+  const lessonsTotal = lessonList.length;
+  const slugs = new Set(lessonList.map((l) => l.slug));
   const byToken = new Map<string, Ev[]>();
   for (const e of events) {
     const list = byToken.get(e.token);
@@ -83,29 +83,25 @@ export function buildDashboard(employees: Emp[], events: Ev[], lessonsTotal: num
   }
 
   const users: UserRow[] = [];
+  const lessonSets = new Map<string, Set<string>>();
   for (const emp of employees) {
     const evs = byToken.get(emp.token) ?? [];
     const start = evs.find((e) => e.type === "link_clicked");
     if (!start) continue; // never reached the training → the phishing tool's concern
-    const videoDone = evs.some((e) => e.type === "video_completed");
-    const milestones = evs.filter((e) => e.type === "video_progress").map((e) => Number(e.value) || 0);
-    const videoPct = videoDone ? 100 : milestones.length ? Math.max(...milestones) : 0;
     const passes = evs.filter((e) => e.type === "quiz_passed");
     const score = passes.length ? Math.max(...passes.map((e) => Number(e.value) || 0)) : null;
-    const lessons = new Set(evs.filter((e) => e.type === "lesson_completed").map((e) => e.value)).size;
-    const games = new Set(evs.filter((e) => e.type === "game_played").map((e) => e.value?.split(":")[0])).size;
-    const stage: Stage = score !== null ? "Completed" : videoDone ? "Video done" : videoPct > 0 ? "Watching video" : "Just started";
-    const progress = Math.round(
-      ((videoPct / 100 + Math.min(1, lessons / Math.max(1, lessonsTotal)) + Math.min(1, games / 2) + (score !== null ? 1 : 0)) / 4) * 100,
-    );
+    // Only lessons that are still in the course count
+    const done = new Set(evs.filter((e) => e.type === "lesson_completed" && e.value && slugs.has(e.value)).map((e) => e.value!));
+    const lessons = done.size;
+    const stage: Stage = score !== null ? "Completed" : lessons >= lessonsTotal ? "Lessons done" : lessons > 0 ? "In the lessons" : "Just started";
+    const progress = Math.round(((lessons + (score !== null ? 1 : 0)) / (lessonsTotal + 1)) * 100);
+    lessonSets.set(emp.token, done);
     users.push({
       ...emp,
       stage,
       startedAt: start.createdAt.toISOString(),
       completedAt: passes[0]?.createdAt.toISOString() ?? null,
-      videoPct,
       lessons,
-      games,
       score,
       progress,
     });
@@ -136,10 +132,10 @@ export function buildDashboard(employees: Emp[], events: Ev[], lessonsTotal: num
 
   const funnel = [
     { step: "Started training", count: trainees },
-    { step: "Watched half the video", count: users.filter((u) => u.videoPct >= 50).length },
-    { step: "Finished the video", count: users.filter((u) => u.videoPct >= 100).length },
-    { step: "Read every lesson", count: users.filter((u) => u.lessons >= lessonsTotal).length },
-    { step: "Played a game", count: users.filter((u) => u.games > 0).length },
+    ...lessonList.map((l, i) => ({
+      step: `Lesson ${i + 1}: ${l.title}`,
+      count: users.filter((u) => lessonSets.get(u.token)?.has(l.slug)).length,
+    })),
     { step: "Passed the quiz", count: completed },
   ].map((f) => ({ ...f, pct: pct(f.count, trainees) }));
 

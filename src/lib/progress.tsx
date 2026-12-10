@@ -2,8 +2,8 @@
 /**
  * Per-token course progress.
  *  • UI state lives in localStorage (key `pa:<token>`) so refreshes resume.
- *  • Server-known milestones (video done, quiz passed, lessons) are merged in
- *    on load, so progress survives switching devices.
+ *  • Server-known milestones (lessons done, quiz passed) are merged in on
+ *    load, so progress survives switching devices.
  *  • `track()` writes analytics events to /api/events — the dashboard's
  *    single source of truth.
  */
@@ -11,20 +11,20 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { EventType } from "./events";
 
 export type Progress = {
-  anatomyDone: boolean;
-  videoDone: boolean;
+  /** Slugs of finished lessons */
   lessons: string[];
-  games: Record<string, string>; // gameId → "score/total"
+  /** Screen the learner reached inside each lesson, so "Continue" resumes there */
+  lessonStep: Record<string, number>;
   quizBest: number | null;
   quizPassed: boolean;
 };
 
-export type ServerProgress = Pick<Progress, "videoDone" | "lessons" | "quizPassed" | "quizBest"> & {
+export type ServerProgress = Pick<Progress, "lessons" | "quizPassed" | "quizBest"> & {
   /** Server has a link_clicked event for this token, i.e. the course was started */
   started: boolean;
 };
 
-const EMPTY: Progress = { anatomyDone: false, videoDone: false, lessons: [], games: {}, quizBest: null, quizPassed: false };
+const EMPTY: Progress = { lessons: [], lessonStep: {}, quizBest: null, quizPassed: false };
 
 type Ctx = {
   token: string;
@@ -37,33 +37,20 @@ type Ctx = {
 
 const CourseCtx = createContext<Ctx | null>(null);
 
-const pickProgress = ({ videoDone, lessons, quizPassed, quizBest }: ServerProgress) => ({ videoDone, lessons, quizPassed, quizBest });
-
-export const storageKey = (token: string, suffix = "") => `pa:${token}${suffix}`;
-
-/** Resume data is per video, so swapping the video in the admin starts fresh. */
-export function videoStorageKey(token: string, src: string) {
-  let h = 0;
-  for (let i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) | 0;
-  return storageKey(token, `:video:${(h >>> 0).toString(36)}`);
-}
+export const storageKey = (token: string) => `pa:${token}`;
 
 export function CourseProvider({ token, server, children }: { token: string; server: ServerProgress; children: React.ReactNode }) {
-  const [progress, setProgress] = useState<Progress>({ ...EMPTY, ...pickProgress(server) });
+  const [progress, setProgress] = useState<Progress>({ ...EMPTY, lessons: server.lessons, quizPassed: server.quizPassed, quizBest: server.quizBest });
   const [ready, setReady] = useState(false);
 
   // Hydrate from localStorage, merged with what the server already knows.
   useEffect(() => {
     // The server is the source of truth. If it has no record of this token
     // starting the course (fresh link, or the data was reset), anything saved
-    // in this browser is stale, so drop it, including the video resume point.
+    // in this browser is stale, so drop it.
     if (!server.started) {
       try {
         localStorage.removeItem(storageKey(token));
-        // every per-video resume point for this token
-        Object.keys(localStorage)
-          .filter((k) => k.startsWith(storageKey(token, ":video")))
-          .forEach((k) => localStorage.removeItem(k));
       } catch {}
     }
     let local: Partial<Progress> = {};
@@ -71,12 +58,10 @@ export function CourseProvider({ token, server, children }: { token: string; ser
       local = JSON.parse(localStorage.getItem(storageKey(token)) || "{}");
     } catch {}
     setProgress({
-      ...EMPTY,
-      ...local,
-      videoDone: Boolean(local.videoDone || server.videoDone),
+      lessonStep: local.lessonStep && typeof local.lessonStep === "object" ? local.lessonStep : {},
       quizPassed: Boolean(local.quizPassed || server.quizPassed),
       quizBest: Math.max(local.quizBest ?? -1, server.quizBest ?? -1) >= 0 ? Math.max(local.quizBest ?? 0, server.quizBest ?? 0) : null,
-      lessons: Array.from(new Set([...(local.lessons ?? []), ...server.lessons])),
+      lessons: Array.from(new Set([...(Array.isArray(local.lessons) ? local.lessons : []), ...server.lessons])),
     });
     setReady(true);
   }, [token, server]);

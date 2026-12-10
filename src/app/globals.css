@@ -151,3 +151,32 @@ body { background: #F1F1F3; }
   .no-print { display: none !important; }
   body { background: white; }
 }
+
+/*
+ * Learner pages (Learning Path, lessons, quiz)
+ * ---------------------------------------------------------------------------
+ * Calm and roomy: brand font at 15px, one red call-to-action per screen,
+ * and quieter tints of the same red for highlights. Green / amber stay
+ * reserved for answer feedback.
+ */
+.learn {
+  font-family: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  background: #F7F7F8;
+  color: var(--brand-ink);
+}
+@utility btn-cta {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-[#E9B3B3];
+}
+@utility btn-quiet {
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 text-[14px] font-medium text-ink transition-colors duration-150 hover:border-ink/25 hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility panel { @apply rounded-2xl border border-line bg-surface; }
+/* Selectable option (quiz answers, matching chips, real/fake buttons) */
+@utility option {
+  @apply w-full rounded-xl border border-line bg-surface px-4 py-3 text-left text-[15px] transition-colors duration-150 hover:border-brand/40 hover:bg-brand/[.03] disabled:cursor-default disabled:hover:border-line disabled:hover:bg-surface;
+}
+body:has(.learn) { background: #F7F7F8; }
+/* Screen headings receive focus programmatically (for screen readers) — no ring needed */
+[data-step-heading]:focus { outline: none; }

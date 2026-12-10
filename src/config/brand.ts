@@ -10,7 +10,7 @@
  *    • logo     → <BrandLogo/> (src/components/BrandLogo.tsx)
  *    • font     → the loader lives in src/config/font.ts (Next.js requires
  *                 next/font calls in their own module); change it there.
- *    • copy     → company / team names used in microcopy and certificate
+ *    • copy     → company / team names used in microcopy
  *
  *  All values below are PLACEHOLDERS.
  */
@@ -61,15 +61,12 @@ export const brand = {
   /** Course media */
   course: {
     /**
-     * Training video. Drop your file at public/video/training.mp4 and set
-     * videoSrc to "/video/training.mp4". The default is a short public-domain
-     * (CC0) clip from MDN, used purely as a placeholder.
+     * Placeholder clip used by every lesson video until real videos are
+     * uploaded in Admin → Content → Lessons. A short public-domain (CC0)
+     * clip from MDN.
      */
     videoSrc: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    videoTitle: "Phishing in 5 minutes: how the hook works",
-    videoPoster: null as string | null,
     passMark: 80, // quiz pass percentage
-    quizLength: 10, // questions drawn from the pool per attempt
   },
 } as const;
 

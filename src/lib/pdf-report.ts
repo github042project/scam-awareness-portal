@@ -41,7 +41,6 @@ export const clean = (s: string) =>
 
 export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "report";
 
-const GAME_NAMES: Record<string, string> = { "phish-or-legit": "Phish or Legit?", "spot-the-flags": "Spot the Red Flags" };
 
 export type ReportEvent = { type: string; value: string | null; createdAt: Date };
 export type ReportPerson = { token: string; name: string | null; department: string; campaignName: string; events: ReportEvent[] };
@@ -216,21 +215,14 @@ export function drawPersonReport(doc: jsPDF, content: CourseContent, p: ReportPe
   const events = p.events;
   const of = (t: string) => events.filter((e) => e.type === t);
   const started = of("link_clicked")[0];
-  const videoDoneEv = of("video_completed")[0];
-  const videoPct = videoDoneEv ? 100 : Math.max(0, ...of("video_progress").map((e) => Number(e.value) || 0));
   const lessonDone = new Map<string, Date>();
   for (const e of of("lesson_completed")) if (e.value && !lessonDone.has(e.value)) lessonDone.set(e.value, e.createdAt);
-  const games = new Map<string, { score: string; at: Date }>();
-  for (const e of of("game_played")) {
-    const [id, score] = (e.value ?? "").split(":");
-    if (id) games.set(id, { score, at: e.createdAt }); // latest attempt
-  }
   const passes = of("quiz_passed");
   const best = passes.length ? Math.max(...passes.map((e) => Number(e.value) || 0)) : null;
   const lessons = content.lessons;
   const lessonsRead = lessons.filter((l) => lessonDone.has(l.slug)).length;
   const progress = started
-    ? Math.round(((videoPct / 100 + lessonsRead / Math.max(1, lessons.length) + Math.min(1, games.size / 2) + (best !== null ? 1 : 0)) / 4) * 100)
+    ? Math.round(((lessonsRead + (best !== null ? 1 : 0)) / (lessons.length + 1)) * 100)
     : 0;
   const status = best !== null ? "Completed" : started ? "In progress" : "Not started";
   const minutes = best !== null && started ? Math.round((passes[0].createdAt.getTime() - started.createdAt.getTime()) / 60000) : null;
@@ -272,16 +264,14 @@ export function drawPersonReport(doc: jsPDF, content: CourseContent, p: ReportPe
 
   y = tiles(doc, y, [
     ["Overall progress", `${progress}%`],
-    ["Training video", `${videoPct}% watched`],
     ["Lessons", `${lessonsRead} of ${lessons.length}`],
     ["Best quiz score", best !== null ? `${best}%` : "Not passed"],
-  ]);
+  ], 3);
   bar(doc, M, y, W - 2 * M, 3, progress);
   const f = flow(doc, y + 12);
 
   // Course steps
   f.heading("Course steps");
-  const game = (id: string) => games.get(id);
   const lastLesson = [...lessonDone.values()].sort((a, b) => b.getTime() - a.getTime())[0];
   autoTable(doc, {
     ...tableStyle,
@@ -289,10 +279,7 @@ export function drawPersonReport(doc: jsPDF, content: CourseContent, p: ReportPe
     head: [["Step", "Result", "When"]],
     body: [
       ["Opened the training", started ? "Yes" : "No", started ? when(started.createdAt) : "-"],
-      ["Training video", videoDoneEv ? "Watched to the end" : `${videoPct}% watched`, videoDoneEv ? when(videoDoneEv.createdAt) : "-"],
       ["Lessons", `${lessonsRead} of ${lessons.length} completed`, lastLesson ? when(lastLesson) : "-"],
-      ["Game: Phish or Legit?", game("phish-or-legit") ? `Scored ${game("phish-or-legit")!.score}` : "Not played", game("phish-or-legit") ? when(game("phish-or-legit")!.at) : "-"],
-      ["Game: Spot the Red Flags", game("spot-the-flags") ? `Found ${game("spot-the-flags")!.score} red flags` : "Not played", game("spot-the-flags") ? when(game("spot-the-flags")!.at) : "-"],
       ["Final quiz", best !== null ? `Passed - best score ${best}% (pass mark ${content.quizPage.passMark}%)` : "Not passed yet", passes[0] ? when(passes[0].createdAt) : "-"],
       ["Time to complete", fmtMinutes(minutes), ""],
     ].map((r) => r.map(clean)),
@@ -324,13 +311,7 @@ export function drawPersonReport(doc: jsPDF, content: CourseContent, p: ReportPe
   const describe = (type: string, value: string | null) => {
     switch (type) {
       case "link_clicked": return "Opened the training";
-      case "video_progress": return `Watched ${value}% of the video`;
-      case "video_completed": return "Finished the training video";
       case "lesson_completed": return `Completed lesson: ${lessons.find((l) => l.slug === value)?.title ?? value}`;
-      case "game_played": {
-        const [id, score] = (value ?? "").split(":");
-        return `Played ${GAME_NAMES[id] ?? id} - scored ${score}`;
-      }
       case "quiz_passed": return `Passed the quiz with ${value}%`;
       default: return null; // email sent / reported come from the phishing tool
     }
