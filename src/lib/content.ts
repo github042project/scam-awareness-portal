@@ -225,12 +225,26 @@ export const lessons: Lesson[] = [
           "Real companies never ask for your password, OTP or Aadhaar by email.",
           "Next time, pause and check who sent it, and where the link goes.",
         ],
-        checks: [{
-          q: "What makes most phishing emails work?",
-          options: ["Pressure that makes you act before you think", "Perfect spelling and a company logo", "A long, detailed explanation"],
-          answer: 0,
-          explain: "Urgency is the hook. Slowing down for ten seconds beats most phishing.",
-        }],
+        checks: [
+          {
+            q: "What makes most phishing emails work?",
+            options: ["Pressure that makes you act before you think", "Perfect spelling and a company logo", "A long, detailed explanation"],
+            answer: 0,
+            explain: "Urgency is the hook. Slowing down for ten seconds beats most phishing.",
+          },
+          {
+            q: "An email says you must act in 10 minutes or lose access. What do you do first?",
+            options: ["Pause and check who really sent it", "Click the link before the deadline", "Reply with your details to be safe"],
+            answer: 0,
+            explain: "Urgency is a trick. Slow down and check the sender and the link before doing anything.",
+          },
+          {
+            q: "You clicked a phishing-test email. How should you feel about it?",
+            options: ["It's fine — it's how most people learn the signs", "Ashamed; you should be in trouble", "It only matters if you typed a password"],
+            answer: 0,
+            explain: "Phishing is built to fool careful people. The point is to learn the clues, not to blame you.",
+          },
+        ],
       },
     ],
     takeaway: "Before you click, check who sent it, what it wants, and where the link really goes.",
@@ -273,12 +287,26 @@ export const lessons: Lesson[] = [
           "Read the address from right to left. The part before .com or .in is the real owner.",
           "secure-airtel.verify-now.top belongs to verify-now.top, not Airtel.",
         ],
-        checks: [{
-          q: "Who really owns secure-airtel.verify-now.top?",
-          options: ["Airtel", "verify-now.top", "secure-airtel"],
-          answer: 1,
-          explain: "Read right to left: the part just before the ending (.top) is the real owner.",
-        }],
+        checks: [
+          {
+            q: "Who really owns secure-airtel.verify-now.top?",
+            options: ["Airtel", "verify-now.top", "secure-airtel"],
+            answer: 1,
+            explain: "Read right to left: the part just before the ending (.top) is the real owner.",
+          },
+          {
+            q: "How do you find the real owner in a web address?",
+            options: ["Read right to left — the part before the ending", "Read left to right — the first word", "Pick the longest word"],
+            answer: 0,
+            explain: "The real domain is the part just before the top-level ending, like .com or .top.",
+          },
+          {
+            q: "A button reads airtel.in, but it points to verify-now.top. Which matters?",
+            options: ["Where it actually goes: verify-now.top", "The text on the button: airtel.in", "They're the same thing"],
+            answer: 0,
+            explain: "The destination is where you land — not the text on the button. Always check where a link really goes.",
+          },
+        ],
       },
       { type: "spot", prompt: "Try it yourself. Find at least 3 red flags in this parcel message.", email: parcelEmail },
       {
@@ -334,12 +362,26 @@ export const lessons: Lesson[] = [
           "If you get a prompt you didn't start, someone has your password.",
           "Deny it, change your password, and report it.",
         ],
-        checks: [{
-          q: "You get an MFA prompt you didn't start. What does it mean?",
-          options: ["Someone probably has your password", "The app is just updating", "Nothing. Approve it to make it go away"],
-          answer: 0,
-          explain: "Deny it, change your password and report it.",
-        }],
+        checks: [
+          {
+            q: "You get an MFA prompt you didn't start. What does it mean?",
+            options: ["Someone probably has your password", "The app is just updating", "Nothing. Approve it to make it go away"],
+            answer: 0,
+            explain: "Deny it, change your password and report it.",
+          },
+          {
+            q: "Should you ever approve an MFA request you didn't start?",
+            options: ["No, never", "Yes, to make the prompts stop", "Only outside work hours"],
+            answer: 0,
+            explain: "Approving hands someone access to your account. Deny it and report it instead.",
+          },
+          {
+            q: "The prompts keep coming. What's the safest next step?",
+            options: ["Change your password straight away", "Keep denying and hope they stop", "Turn your phone off"],
+            answer: 0,
+            explain: "Repeated prompts usually mean someone has your password — change it and tell your security team.",
+          },
+        ],
       },
       {
         type: "sort",
@@ -397,12 +439,26 @@ export const lessons: Lesson[] = [
           "They can then block it for everyone else.",
           "Reported something that turns out to be real? That's still the right call.",
         ],
-        checks: [{
-          q: "You reported an email that turned out to be real. Was that right?",
-          options: ["Yes, reporting was still the right call", "No, it wasted the security team's time"],
-          answer: 0,
-          explain: "The security team would much rather check a real email than miss a fake one.",
-        }],
+        checks: [
+          {
+            q: "You reported an email that turned out to be real. Was that right?",
+            options: ["Yes, reporting was still the right call", "No, it wasted the security team's time"],
+            answer: 0,
+            explain: "The security team would much rather check a real email than miss a fake one.",
+          },
+          {
+            q: "What's the best way to report a suspicious email?",
+            options: ["Use the report button, or forward it to security", "Delete it and say nothing", "Reply to the sender to ask if it's real"],
+            answer: 0,
+            explain: "Reporting lets the team protect everyone. Never reply to the sender to check.",
+          },
+          {
+            q: "You're not completely sure an email is phishing. Report it?",
+            options: ["Yes — better safe than sorry", "No — only report when you're certain", "Only if it has an attachment"],
+            answer: 0,
+            explain: "If in doubt, report. Checking a real email is far better than missing a fake one.",
+          },
+        ],
       },
       {
         type: "realOrFake",
