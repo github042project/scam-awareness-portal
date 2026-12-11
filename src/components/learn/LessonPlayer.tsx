@@ -30,7 +30,9 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const me = path.steps.find((s) => s.key === lesson.slug)!;
   const reviewing = progress.lessons.includes(lesson.slug);
 
-  const screens = lesson.blocks.length + 1; // + takeaway
+  // Hidden screens are kept in the editor but never shown to the trainee.
+  const blocks = lesson.blocks.filter((b) => !b.hidden);
+  const screens = blocks.length + 1; // + takeaway
   const saved = progress.lessonStep[lesson.slug] ?? 0;
   const [step, setStep] = useState(0);
   const [resumed, setResumed] = useState(false);
@@ -75,8 +77,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     );
   }
 
-  const onTakeaway = step === lesson.blocks.length;
-  const block = lesson.blocks[step];
+  const onTakeaway = step === blocks.length;
+  const block = blocks[step];
   const canContinue = onTakeaway || reviewing || solved.has(step) || (block && PASSIVE.has(block.type));
   const nextStep = path.steps[path.steps.findIndex((s) => s.key === lesson.slug) + 1];
 
@@ -93,7 +95,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
       back
       label={<PathStepper active={lesson.slug} />}
       rails={{
-        left: <LessonOutline lesson={lesson} step={step} reached={reviewing ? screens - 1 : Math.max(saved, step)} onGo={go} />,
+        left: <LessonOutline lesson={{ ...lesson, blocks }} step={step} reached={reviewing ? screens - 1 : Math.max(saved, step)} onGo={go} />,
         right: <CourseRail active={lesson.slug} />,
       }}
     >
@@ -104,7 +106,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           {Array.from({ length: screens }, (_, i) => (
             <span
               key={i}
-              title={i < lesson.blocks.length ? BLOCK_LABELS[lesson.blocks[i].type] : "Takeaway"}
+              title={i < blocks.length ? BLOCK_LABELS[blocks[i].type] : "Takeaway"}
               className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-brand" : i === step ? "bg-brand/50" : "bg-ink/[.07]"}`}
             />
           ))}

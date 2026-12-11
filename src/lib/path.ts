@@ -28,7 +28,7 @@ export const QUIZ_MINUTES = 4;
 
 export function buildPath(lessons: Lesson[], progress: Progress, base: string, quiz: { title: string; summary: string }) {
   const raw = [
-    ...lessons.map((l) => ({
+    ...lessons.filter((l) => !l.hidden).map((l) => ({
       key: l.slug,
       kind: "lesson" as const,
       title: l.title,

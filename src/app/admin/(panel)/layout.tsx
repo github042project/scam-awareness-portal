@@ -14,7 +14,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
       .catch(() => null),
   ]);
   return (
-    <AdminShell companyName={content.org.companyName} previewToken={demo?.token ?? null}>
+    <AdminShell companyName={content.org.companyName} previewToken={demo?.token ?? null} sectionLabels={content.sectionLabels}>
       {children}
     </AdminShell>
   );

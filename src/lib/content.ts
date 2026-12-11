@@ -147,7 +147,7 @@ export type VideoCheck = { q: string; options: string[]; answer: number; explain
  * One screen inside a lesson. Add, remove or reorder blocks freely:
  * the lesson player just steps through them in order.
  */
-export type Block =
+export type Block = { hidden?: boolean } & (
   | { type: "cards"; title: string; cards: ReadCard[] }
   | {
       type: "video";
@@ -173,7 +173,8 @@ export type Block =
     }
   | { type: "spot"; prompt: string; email: MockEmail }
   | { type: "realOrFake"; prompt: string; items: SwipeItem[] }
-  | { type: "flip"; prompt: string; cards: FlipCard[] };
+  | { type: "flip"; prompt: string; cards: FlipCard[] }
+);
 
 export type BlockType = Block["type"];
 
@@ -186,6 +187,8 @@ export type Lesson = {
   blocks: Block[];
   /** The one line to remember, shown on the lesson's last screen */
   takeaway: string;
+  /** Hidden lessons are kept in the editor but not shown to trainees */
+  hidden?: boolean;
 };
 
 export const lessons: Lesson[] = [
@@ -445,10 +448,11 @@ export type EmailPart = keyof typeof EMAIL_PARTS;
  *   part   → tap one part of the quiz email (sender address, attachment, ...)
  *   flags  → select `need` red flags in the quiz email
  */
-export type QuizQ =
+export type QuizQ = { hidden?: boolean } & (
   | { id: string; kind: "choice"; q: string; scenario: string; withEmail: boolean; options: string[]; answer: number; explain: string }
   | { id: string; kind: "part"; q: string; part: EmailPart; explain: string }
-  | { id: string; kind: "flags"; q: string; need: number; explain: string };
+  | { id: string; kind: "flags"; q: string; need: number; explain: string }
+);
 
 export const quiz: QuizQ[] = [
   {
@@ -550,6 +554,8 @@ export type CourseContent = {
   quizEmail: MockEmail;
   quiz: QuizQ[];
   footer: string;
+  /** Admin-only display names for the editor's fixed sections (keys stay fixed). */
+  sectionLabels?: { general?: string; home?: string; lessons?: string; quiz?: string };
 };
 
 export const defaultContent: CourseContent = {

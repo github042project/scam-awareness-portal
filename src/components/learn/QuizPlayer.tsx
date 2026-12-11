@@ -23,7 +23,10 @@ type Answer = { choice?: number; part?: EmailPart; flags?: string[] };
 export function QuizPlayer() {
   const { token, progress, update, track } = useCourse();
   const content = useContent();
-  const { quiz, quizEmail: email, quizPage, lessons } = content;
+  const { quizEmail: email, quizPage } = content;
+  // Hidden questions / lessons are kept in the editor but never shown to trainees.
+  const quiz = content.quiz.filter((q) => !q.hidden);
+  const lessons = content.lessons.filter((l) => !l.hidden);
   const base = `/t/${token}`;
 
   const [stage, setStage] = useState<"intro" | "question" | "result">("intro");

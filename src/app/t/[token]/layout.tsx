@@ -1,11 +1,16 @@
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { CourseProvider, type ServerProgress } from "@/lib/progress";
 import { Mascot } from "@/components/Mascot";
 import { BrandLogo } from "@/components/BrandLogo";
-import { getContent } from "@/lib/content-store";
+import { getContentForView } from "@/lib/content-store";
 import { ContentProvider } from "@/lib/content-context";
+import { isAdmin } from "@/lib/admin-guard";
 
 export const dynamic = "force-dynamic";
+
+/** Preview cookie set by the Content editor's Preview button (admins only). */
+export const PREVIEW_COOKIE = "pa_preview";
 
 /**
  * Every course page lives under /t/[token]. The token is the only identifier:
@@ -14,9 +19,12 @@ export const dynamic = "force-dynamic";
  */
 export default async function TokenLayout({ children, params }: { children: React.ReactNode; params: Promise<{ token: string }> }) {
   const { token } = await params;
+  // Show the unpublished draft only when an admin asked to preview it.
+  const wantsDraft = (await cookies()).get(PREVIEW_COOKIE)?.value === "draft";
+  const preview = wantsDraft && (await isAdmin());
   const [employee, content] = await Promise.all([
     db.employee.findUnique({ where: { token }, select: { token: true } }),
-    getContent(),
+    getContentForView(preview),
   ]);
 
   if (!employee) {

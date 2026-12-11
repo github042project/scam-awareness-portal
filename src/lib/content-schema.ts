@@ -21,7 +21,7 @@ export type Node =
   | { t: "choice"; label: string; options: { value: string; label: string }[] }
   | { t: "id"; prefix: string }
   | { t: "object"; label?: string; help?: string; fields: Record<string, Node>; optional?: { add: string; make: () => any } }
-  | { t: "list"; label: string; help?: string; of: Node; make: () => any; max: number; min?: number; itemTitle?: (v: any, i: number) => string }
+  | { t: "list"; label: string; help?: string; of: Node; make: () => any; max: number; min?: number; itemTitle?: (v: any, i: number) => string; titleKey?: string }
   | { t: "map"; label: string; help?: string; of: Node; make: () => any; max: number }
   | { t: "union"; tag: string; tagLabel?: string; variants: Record<string, { label: string; fields: Record<string, Node> }> };
 
@@ -234,7 +234,7 @@ export const contentSchema: Extract<Node, { t: "object" }> = {
       },
     },
     lessons: {
-      t: "list", label: "Lessons", max: 12, min: 1,
+      t: "list", label: "Lessons", max: 12, min: 1, titleKey: "title",
       help: "Learners take lessons in this order, then the quiz. Each lesson needs at least one activity and one video.",
       of: {
         t: "object",
@@ -271,18 +271,29 @@ export const contentSchema: Extract<Node, { t: "object" }> = {
     },
     quizEmail: email("Quiz email (used by email-anatomy questions)"),
     quiz: {
-      t: "list", label: "Questions", max: 15, min: 1,
+      t: "list", label: "Questions", max: 15, min: 1, titleKey: "q",
       help: "Asked in this order. Aim for 8–10, mixing email-anatomy questions with short scenarios.",
       of: question,
       make: () => ({ kind: "choice", id: uid("q"), q: "", scenario: "", withEmail: false, options: ["", "", "", ""], answer: 0, explain: "" }),
       itemTitle: (v, i) => `Q${i + 1}. ${v.q || "New question"}`,
+    },
+    sectionLabels: {
+      t: "object",
+      label: "Editor section names (optional)",
+      help: "Rename the editor's sections. These names are only seen by admins; the trainee course is unchanged. Leave blank to keep the defaults.",
+      fields: {
+        general: text("“General” section name", { max: 40 }),
+        home: text("“Learning path” section name", { max: 40 }),
+        lessons: text("“Lessons” section name", { max: 40 }),
+        quiz: text("“Quiz” section name", { max: 40 }),
+      },
     },
   },
 };
 
 /** Admin editor sections → which top-level content keys each one shows. */
 export const SECTIONS = [
-  { key: "general", label: "General", keys: ["org", "footer"], blurb: "Company name, team, report mailbox and footer." },
+  { key: "general", label: "General", keys: ["org", "footer", "sectionLabels"], blurb: "Company name, team, report mailbox and footer." },
   { key: "home", label: "Learning path", keys: ["home"], blurb: "The headline learners see first." },
   { key: "lessons", label: "Lessons", keys: ["lessons"], blurb: "Add, reorder and edit lessons, their activities and videos." },
   { key: "quiz", label: "Quiz", keys: ["quizPage", "quizEmail", "quiz"], blurb: "Pass mark, the quiz email and the questions." },
@@ -329,7 +340,13 @@ export function sanitize(v: any, node: Node, fallback?: any): any {
     }
     case "list": {
       if (!Array.isArray(v)) return fallback !== undefined ? structuredClone(fallback) : [];
-      const items = v.slice(0, node.max).map((item) => sanitize(item, node.of));
+      const items = v.slice(0, node.max).map((item) => {
+        const s = sanitize(item, node.of);
+        // `hidden` is a property of a reorderable card, carried across any list
+        // item (lesson / screen / question) without a per-variant schema field.
+        if (isObj(item) && item.hidden === true && isObj(s)) s.hidden = true;
+        return s;
+      });
       return node.min && items.length < node.min && fallback !== undefined ? structuredClone(fallback) : items;
     }
     case "map": {
@@ -406,4 +423,50 @@ export function sanitizeContent(raw: unknown): CourseContent {
 /** What gets stored: the sanitised content plus its format version. */
 export function toStored(c: CourseContent) {
   return { ...c, version: CONTENT_VERSION };
+}
+
+/* ---------- validation (run before Publish) ---------- */
+
+export type ContentProblem = { where: string; message: string };
+const visible = <T extends { hidden?: boolean }>(x: T) => !x.hidden;
+
+/**
+ * Checks the content is safe to show trainees. Only *visible* items are
+ * checked — a hidden lesson or question never reaches a learner. Returns an
+ * empty list when everything is publishable.
+ */
+export function validateContent(c: CourseContent): ContentProblem[] {
+  const p: ContentProblem[] = [];
+  if (!c.org.companyName.trim()) p.push({ where: "General", message: "Company name is empty." });
+  if (!c.home.title.trim()) p.push({ where: "Learning path", message: "The headline is empty." });
+  if (!c.quizPage.title.trim()) p.push({ where: "Quiz", message: "The quiz title is empty." });
+
+  const lessons = c.lessons.filter(visible);
+  if (lessons.length === 0) p.push({ where: "Lessons", message: "At least one lesson must be visible." });
+  for (const l of lessons) {
+    const where = `Lesson “${l.title || "Untitled"}”`;
+    if (!l.title.trim()) p.push({ where, message: "The lesson title is empty." });
+    const screens = l.blocks.filter(visible);
+    if (screens.length === 0) p.push({ where, message: "Has no visible screens." });
+    for (const b of screens) {
+      if (b.type === "video" && b.check) {
+        const opts = b.check.options.filter((o) => o.trim());
+        if (opts.length >= 2 && (b.check.answer < 0 || b.check.answer >= b.check.options.length))
+          p.push({ where, message: "A video quick-check has no valid correct answer." });
+      }
+    }
+  }
+
+  const questions = c.quiz.filter(visible);
+  if (questions.length === 0) p.push({ where: "Quiz", message: "At least one question must be visible." });
+  questions.forEach((q, i) => {
+    const where = `Quiz question ${i + 1}`;
+    if (!q.q.trim()) p.push({ where, message: "The question text is empty." });
+    if (q.kind === "choice") {
+      const opts = q.options.filter((o) => o.trim());
+      if (opts.length < 2) p.push({ where, message: "Needs at least two answer options." });
+      if (q.answer < 0 || q.answer >= q.options.length) p.push({ where, message: "No correct answer is selected." });
+    }
+  });
+  return p;
 }

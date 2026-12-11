@@ -14,13 +14,14 @@ import { Slide } from "../shell/Slide";
 import { CompactNav, type CompactNavItem } from "../shell/CompactNav";
 import { BrandLogo } from "../BrandLogo";
 
-export function AdminShell({ companyName, previewToken, children }: { companyName: string; previewToken: string | null; children: React.ReactNode }) {
+export function AdminShell({ companyName, previewToken, sectionLabels, children }: { companyName: string; previewToken: string | null; sectionLabels?: Record<string, string | undefined>; children: React.ReactNode }) {
   const pathname = usePathname();
   const search = useSearchParams();
   const inEditor = pathname.startsWith("/admin/content");
   const inEmployees = pathname.startsWith("/admin/employees");
   const section = search.get("section") ?? "general";
-  const sectionLabel = SECTIONS.find((s) => s.key === section)?.label ?? "";
+  const labelFor = (key: string, fallback: string) => sectionLabels?.[key]?.trim() || fallback;
+  const sectionLabel = labelFor(section, SECTIONS.find((s) => s.key === section)?.label ?? "");
 
   const items: CompactNavItem[] = [
     { key: "dashboard", label: "Dashboard", href: "/admin", icon: LayoutDashboard, active: !inEditor && !inEmployees },
@@ -31,7 +32,7 @@ export function AdminShell({ companyName, previewToken, children }: { companyNam
       href: "/admin/content",
       icon: PenLine,
       active: inEditor,
-      children: SECTIONS.map((s) => ({ key: s.key, label: s.label, href: `/admin/content?section=${s.key}`, active: inEditor && section === s.key })),
+      children: SECTIONS.map((s) => ({ key: s.key, label: labelFor(s.key, s.label), href: `/admin/content?section=${s.key}`, active: inEditor && section === s.key })),
     },
   ];
 

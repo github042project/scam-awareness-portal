@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   if (!employee) return NextResponse.json({ error: "unknown token" }, { status: 404 });
 
   if (type === "lesson_completed" || type === "quiz_passed") {
-    const slugs = (await getContent()).lessons.map((l) => l.slug);
+    const slugs = (await getContent()).lessons.filter((l) => !l.hidden).map((l) => l.slug);
     const done = new Set(
       (await db.event.findMany({ where: { token, type: "lesson_completed" }, select: { value: true } })).map((e) => e.value),
     );

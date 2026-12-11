@@ -67,7 +67,7 @@ export async function getDashboardData(campaignId?: string | null): Promise<Dash
   return {
     campaigns: campaigns.map((c) => ({ id: c.id, name: c.name, sentAt: c.sentAt.toISOString() })),
     campaignId: campaignId ?? null,
-    ...buildDashboard(employees, events, content.lessons, content.quizPage.passMark),
+    ...buildDashboard(employees, events, content.lessons.filter((l) => !l.hidden), content.quizPage.passMark),
   };
 }
 

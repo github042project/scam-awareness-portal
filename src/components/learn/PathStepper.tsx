@@ -20,7 +20,7 @@ export function PathStepper({ active }: { active: string }) {
   const path = buildPath(content.lessons, progress, `/t/${token}`, { title: content.quizPage.title, summary: "" });
   const here = path.steps.find((s) => s.key === active);
   const left = path.total - path.doneCount;
-  const lessonCount = content.lessons.length;
+  const lessonCount = path.total - 1; // steps minus the quiz (hidden lessons excluded)
 
   const where = here?.kind === "quiz" ? "Final quiz" : `Lesson ${here?.number ?? 1} of ${lessonCount}`;
   const remaining = left === 0 ? "All steps done" : `${left} step${left === 1 ? "" : "s"} left`;

@@ -8,6 +8,6 @@ import { LessonPlayer } from "@/components/learn/LessonPlayer";
 export default function LessonPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const lesson = useContent().lessons.find((l) => l.slug === slug);
-  if (!lesson) notFound();
+  if (!lesson || lesson.hidden) notFound();
   return <LessonPlayer key={lesson.slug} lesson={lesson} />;
 }

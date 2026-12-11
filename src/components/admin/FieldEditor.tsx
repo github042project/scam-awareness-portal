@@ -6,10 +6,23 @@
  * "union" blocks (lesson content blocks).
  */
 import { useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ImageIcon, Plus, Trash2, Upload, Video } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, EyeOff, ImageIcon, Plus, Trash2, Upload, Video } from "lucide-react";
 import { sanitize, type Node } from "@/lib/content-schema";
+import { SortableItem, SortableList } from "./SortableList";
+import { CardMenu } from "./CardMenu";
+import { UndoToast } from "./UndoToast";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Deep-clone a card, giving it a fresh id so slugs/question-ids stay unique. */
+function duplicateItem<T>(item: T): T {
+  const copy = structuredClone(item) as any;
+  if (typeof copy?.slug === "string") copy.slug = uid("lesson");
+  if (typeof copy?.id === "string") copy.id = uid("q");
+  return copy;
+}
 
 type Props = { node: Node; value: any; onChange: (v: any) => void; label?: string };
 
@@ -310,10 +323,47 @@ function TextList({ node, value, onChange }: { node: Extract<Node, { t: "list" }
   );
 }
 
-/** A list of objects: collapsible, reorderable cards. */
+/** A list of objects: Google-Forms-style reorderable cards. */
 function ListField({ node, value, onChange }: { node: Extract<Node, { t: "list" }>; value: any[]; onChange: (v: any[]) => void }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [pending, setPending] = useState<{ item: any; index: number; title: string } | null>(null);
+  const [picking, setPicking] = useState(false);
   const isNested = node.of.t === "list";
+  const union = node.of.t === "union" ? (node.of as Extract<Node, { t: "union" }>) : null;
+  const titleKey = node.titleKey;
+  const ids = value.map((_, i) => String(i));
+  const addLabel = node.label.toLowerCase().replace(/s$/, "").split(" — ").pop();
+
+  const replace = (i: number, v: any) => onChange(value.map((x, n) => (n === i ? v : x)));
+  const reorder = (from: number, to: number) => {
+    onChange(move(value, from, to));
+    setOpen((o) => (o === from ? to : o === to ? from : o));
+  };
+  const duplicate = (i: number) => {
+    const next = [...value];
+    next.splice(i + 1, 0, duplicateItem(value[i]));
+    onChange(next);
+    setOpen(i + 1);
+  };
+  const toggleHidden = (i: number) => replace(i, { ...value[i], hidden: !value[i].hidden });
+  const remove = (i: number, title: string) => {
+    setPending({ item: value[i], index: i, title });
+    onChange(value.filter((_, n) => n !== i));
+    setOpen(null);
+  };
+  const undo = () => {
+    if (!pending) return;
+    const next = [...value];
+    next.splice(Math.min(pending.index, value.length), 0, pending.item);
+    onChange(next);
+    setPending(null);
+  };
+  const add = (item: any) => {
+    onChange([...value, item]);
+    setOpen(value.length);
+    setPicking(false);
+  };
+
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
@@ -321,62 +371,98 @@ function ListField({ node, value, onChange }: { node: Extract<Node, { t: "list" 
         <span className="text-[11px] text-ink-muted">{value.length} item{value.length === 1 ? "" : "s"}</span>
       </div>
       <Help>{node.help}</Help>
-      <ul className="mt-1.5 space-y-1.5">
-        {value.map((item, i) => {
-          const expanded = open === i;
-          const title = node.itemTitle?.(item, i) ?? `Item ${i + 1}`;
-          return (
-            <li key={i} className={`overflow-hidden rounded-lg border bg-surface ${expanded ? "border-ink/20 shadow-sm" : "border-line"}`}>
-              <div className="flex items-center gap-1 pr-1.5">
-                <button
-                  type="button"
-                  onClick={() => setOpen(expanded ? null : i)}
-                  aria-expanded={expanded}
-                  className="flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left text-[12.5px] font-medium"
-                >
-                  <ChevronDown size={14} className={`shrink-0 text-ink-muted transition-transform duration-300 ${expanded ? "rotate-180" : ""}`} aria-hidden />
-                  <span className="truncate">{title}</span>
-                </button>
-                <RowButtons
-                  i={i}
-                  n={value.length}
-                  min={node.min ?? 0}
-                  onMove={(to) => {
-                    onChange(move(value, i, to));
-                    if (open === i) setOpen(to);
-                  }}
-                  onDelete={() => {
-                    if (!confirm(`Delete "${title.slice(0, 60)}"?`)) return;
-                    onChange(value.filter((_, n) => n !== i));
-                    setOpen(null);
-                  }}
-                />
-              </div>
-              <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                <div className="overflow-hidden">
-                  {expanded && (
-                    <div className="border-t border-line bg-canvas/40 p-3">
-                      <FieldEditor node={node.of} value={item} label={isNested ? "" : undefined} onChange={(v) => onChange(value.map((x, n) => (n === i ? v : x)))} />
+
+      <SortableList ids={ids} onReorder={reorder}>
+        <ul className="mt-1.5 space-y-2">
+          {value.map((item, i) => {
+            const expanded = open === i;
+            const hidden = Boolean(item.hidden);
+            const title = node.itemTitle?.(item, i) ?? `Item ${i + 1}`;
+            return (
+              <SortableItem key={i} id={String(i)}>
+                {({ handle }) => (
+                  <li className={`overflow-hidden rounded-xl border bg-surface transition-shadow ${expanded ? "border-l-4 border-l-brand border-y-line border-r-line shadow-sm" : "border-line"} ${hidden ? "opacity-70" : ""}`}>
+                    <div className="flex items-center gap-1 py-1 pl-1 pr-1.5">
+                      {handle}
+                      {titleKey ? (
+                        <>
+                          <button type="button" onClick={() => setOpen(expanded ? null : i)} aria-expanded={expanded} aria-label={expanded ? "Collapse" : "Expand"} className="grid h-7 w-6 shrink-0 place-items-center text-ink-muted">
+                            <ChevronDown size={14} className={`transition-transform duration-300 ${expanded ? "rotate-180" : ""}`} aria-hidden />
+                          </button>
+                          <span className="w-5 shrink-0 text-right text-[11px] font-medium tabular-nums text-ink-muted">{i + 1}</span>
+                          <input
+                            value={item[titleKey] ?? ""}
+                            placeholder="Untitled"
+                            aria-label={`${addLabel} title`}
+                            onChange={(e) => replace(i, { ...item, [titleKey]: e.target.value })}
+                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur(); }}
+                            className="min-w-0 flex-1 rounded bg-transparent px-1.5 py-1 text-[13px] font-medium outline-none focus:bg-canvas"
+                          />
+                        </>
+                      ) : (
+                        <button type="button" onClick={() => setOpen(expanded ? null : i)} aria-expanded={expanded} className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1.5 text-left text-[12.5px] font-medium">
+                          <ChevronDown size={14} className={`shrink-0 text-ink-muted transition-transform duration-300 ${expanded ? "rotate-180" : ""}`} aria-hidden />
+                          <span className="truncate">{title}</span>
+                        </button>
+                      )}
+                      {hidden && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-[10.5px] font-medium text-ink-muted" title="Hidden from trainees">
+                          <EyeOff size={11} aria-hidden /> Hidden
+                        </span>
+                      )}
+                      <CardMenu
+                        canUp={i > 0}
+                        canDown={i < value.length - 1}
+                        hidden={hidden}
+                        canDelete={value.length > (node.min ?? 0)}
+                        onUp={() => reorder(i, i - 1)}
+                        onDown={() => reorder(i, i + 1)}
+                        onDuplicate={() => duplicate(i)}
+                        onToggleHidden={() => toggleHidden(i)}
+                        onDelete={() => remove(i, (titleKey ? item[titleKey] : title) || "this item")}
+                      />
                     </div>
-                  )}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                    <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                      <div className="overflow-hidden">
+                        {expanded && (
+                          <div className="border-t border-line bg-canvas/40 p-3">
+                            <FieldEditor node={node.of} value={item} label={isNested ? "" : undefined} onChange={(v) => replace(i, v)} />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                )}
+              </SortableItem>
+            );
+          })}
+        </ul>
+      </SortableList>
+
       {value.length < node.max && (
-        <button
-          type="button"
-          className="mt-2 flex items-center gap-1 text-[12px] font-medium text-brand-dark hover:underline"
-          onClick={() => {
-            onChange([...value, node.make()]);
-            setOpen(value.length);
-          }}
-        >
-          <Plus size={13} aria-hidden /> Add {node.label.toLowerCase().replace(/s$/, "").split(" — ").pop()}
-        </button>
+        union ? (
+          <div className="relative mt-2 inline-block">
+            <button type="button" className="flex items-center gap-1 text-[12px] font-medium text-brand-dark hover:underline" onClick={() => setPicking((p) => !p)} aria-haspopup="menu" aria-expanded={picking}>
+              <Plus size={13} aria-hidden /> Add {addLabel}
+            </button>
+            {picking && (
+              <div role="menu" className="absolute left-0 z-30 mt-1 w-56 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
+                {Object.entries(union.variants).map(([key, v]) => (
+                  <button key={key} type="button" role="menuitem" className="block w-full px-3 py-1.5 text-left text-[12.5px] hover:bg-canvas" onClick={() => add(sanitize({ [union.tag]: key }, union))}>
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <button type="button" className="mt-2 flex items-center gap-1 text-[12px] font-medium text-brand-dark hover:underline" onClick={() => add(node.make())}>
+            <Plus size={13} aria-hidden /> Add {addLabel}
+          </button>
+        )
       )}
+
+      {pending && <UndoToast message={`Deleted “${String(pending.title).slice(0, 40)}”.`} onUndo={undo} onDismiss={() => setPending(null)} />}
     </div>
   );
 }
