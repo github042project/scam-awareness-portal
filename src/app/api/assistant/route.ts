@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The assistant isn't configured yet." }, { status: 503 });
   }
 
-  let body: { token?: string; messages?: ChatMsg[] };
+  let body: { token?: string; messages?: ChatMsg[]; lesson?: string };
   try {
     body = await req.json();
   } catch {
@@ -43,6 +43,7 @@ export async function POST(req: Request) {
   }
 
   const token = typeof body.token === "string" ? body.token : "";
+  const lessonTitle = typeof body.lesson === "string" ? body.lesson.slice(0, 120) : "";
   const messages = Array.isArray(body.messages) ? body.messages : [];
   if (!token || messages.length === 0) return NextResponse.json({ error: "Bad request." }, { status: 400 });
 
@@ -66,10 +67,13 @@ export async function POST(req: Request) {
     "Explain in plain, simple language — a few sentences, or short numbered steps for 'how do I' questions.",
     "If a question is not covered by the course, say you can only help with this course and suggest they contact their security team.",
     "Never ask for, accept, or repeat passwords, OTPs, card numbers, or any personal data. Do not invent facts beyond the material.",
+    lessonTitle ? `The learner is currently on the lesson: "${lessonTitle}". If they say "this lesson", they mean that one.` : "",
     "",
     "COURSE MATERIAL:",
     courseKnowledge(content),
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const client = new Anthropic();
   try {

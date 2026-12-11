@@ -5,8 +5,10 @@
  * button and from the rail's Help icon (which dispatches `pa:open-assistant`).
  */
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Bot, Send, Sparkles, X } from "lucide-react";
 import { useCourse } from "@/lib/progress";
+import { useContent } from "@/lib/content-context";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -15,8 +17,19 @@ const GREETING: Msg = {
   content: "Hi! I'm your Cyber Learning Assistant. Ask me anything about this course — like how to spot a phishing email or how to report one.",
 };
 
+const QUICK_ACTIONS = [
+  { label: "Explain this lesson", prompt: "Explain this lesson in simple terms." },
+  { label: "Real-world example", prompt: "Give a real-world example related to this lesson." },
+  { label: "Summarise", prompt: "Summarise the key points of this lesson." },
+  { label: "Practice questions", prompt: "Give me 3 quick practice questions about this lesson, with the answers." },
+];
+
 export function CourseAssistant() {
   const { token } = useCourse();
+  const content = useContent();
+  const pathname = usePathname();
+  const slug = pathname?.match(/\/lesson\/([^/?#]+)/)?.[1];
+  const lessonTitle = content.lessons.find((l) => l.slug === slug)?.title ?? "";
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([GREETING]);
   const [input, setInput] = useState("");
@@ -37,8 +50,8 @@ export function CourseAssistant() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
-  const send = async () => {
-    const text = input.trim();
+  const send = async (preset?: string) => {
+    const text = (preset ?? input).trim();
     if (!text || loading) return;
     const next = [...messages, { role: "user" as const, content: text }];
     setMessages(next);
@@ -48,7 +61,7 @@ export function CourseAssistant() {
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, messages: next.filter((m) => m !== GREETING) }),
+        body: JSON.stringify({ token, lesson: lessonTitle, messages: next.filter((m) => m !== GREETING) }),
       });
       const data = await res.json();
       setMessages((m) => [...m, { role: "assistant", content: res.ok ? data.reply : data.error || "Something went wrong." }]);
@@ -116,8 +129,25 @@ export function CourseAssistant() {
             )}
           </div>
 
+          {/* Quick actions (context-aware) */}
+          {lessonTitle && (
+            <div className="flex gap-1.5 overflow-x-auto border-t border-line bg-surface px-2.5 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {QUICK_ACTIONS.map((a) => (
+                <button
+                  key={a.label}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => send(a.prompt)}
+                  className="shrink-0 whitespace-nowrap rounded-full border border-line px-3 py-1 text-[12px] font-medium text-ink transition-colors hover:bg-canvas disabled:opacity-50"
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Input */}
-          <div className="border-t border-line bg-surface p-2.5">
+          <div className={`bg-surface p-2.5 ${lessonTitle ? "" : "border-t border-line"}`}>
             <div className="flex items-end gap-2">
               <textarea
                 ref={inputRef}
@@ -128,7 +158,7 @@ export function CourseAssistant() {
                 placeholder="Ask about this lesson…"
                 className="field max-h-28 min-h-[40px] flex-1 resize-none"
               />
-              <button type="button" onClick={send} disabled={!input.trim() || loading} aria-label="Send" className="btn-cta h-10 w-10 shrink-0 !px-0">
+              <button type="button" onClick={() => send()} disabled={!input.trim() || loading} aria-label="Send" className="btn-cta h-10 w-10 shrink-0 !px-0">
                 <Send size={16} aria-hidden />
               </button>
             </div>

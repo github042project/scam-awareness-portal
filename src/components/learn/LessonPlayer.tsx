@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock, Home, Layers, Lightbulb, Lock, ThumbsDown, ThumbsUp, TrendingUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, Home, Layers, Lightbulb, Lock, ThumbsDown, ThumbsUp, TrendingUp } from "lucide-react";
 import type { Lesson } from "@/lib/content";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
@@ -131,11 +131,25 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         {/* Screen content */}
         <div key={step} className="lms-reveal mt-7">
           {onTakeaway ? (
-            <div className="rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand"><Lightbulb size={26} aria-hidden /></span>
-              <p className="mt-6 text-[12px] font-medium text-ink-muted">Remember this</p>
-              <h2 data-step-heading tabIndex={-1} className="mx-auto mt-3 max-w-lg text-[20px] font-semibold leading-snug tracking-tight outline-none">{lesson.takeaway}</h2>
-              {nextStep && <p className="mt-6 text-[14px] text-ink-muted">Next: {nextStep.kind === "quiz" ? "the quiz" : `Lesson ${nextStep.number}, ${nextStep.title}`}</p>}
+            <div className="rounded-2xl border border-line bg-surface p-8 shadow-sm">
+              <div className="flex flex-col items-center text-center">
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-ink text-white"><Check size={26} strokeWidth={2.5} aria-hidden /></span>
+                <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Lesson complete</p>
+                <h2 data-step-heading tabIndex={-1} className="mt-2 max-w-lg text-[21px] font-semibold leading-snug tracking-tight outline-none">{lesson.title}</h2>
+              </div>
+              <div className="mt-6 flex gap-2.5 rounded-xl border border-line bg-canvas/60 p-4 text-left">
+                <Lightbulb size={18} className="mt-0.5 shrink-0 text-brand" aria-hidden />
+                <p className="text-[14.5px]"><span className="font-semibold">Key takeaway. </span>{lesson.takeaway}</p>
+              </div>
+              {nextStep && (
+                <div className="mt-3 rounded-xl border border-line p-4 text-left">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Up next</p>
+                  <div className="mt-1 flex items-center justify-between gap-3">
+                    <p className="font-medium">{nextStep.kind === "quiz" ? nextStep.title : `Lesson ${nextStep.number}: ${nextStep.title}`}</p>
+                    <span className="shrink-0 text-[12.5px] text-ink-muted">{nextStep.minutes} min</span>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
