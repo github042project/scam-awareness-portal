@@ -238,7 +238,7 @@ flowchart LR
 ### Tokens and privacy
 
 - Each recipient gets one `Employee` row with a random, unguessable `token`; their link is `https://<host>/t/<token>`.
-- **Email sign-in:** the home page asks only for a work email. The server computes `HMAC-SHA256(EMAIL_HASH_SECRET, lower-cased email)`, looks up `Employee.emailHash`, remembers the token in an httpOnly cookie and opens `/t/<token>`. The address is never stored or logged, and only imported employees can sign in. See [`src/lib/email-hash.ts`](src/lib/email-hash.ts).
+- **Email sign-in (open):** the home page asks only for an email. The server computes `HMAC-SHA256(EMAIL_HASH_SECRET, lower-cased email)` and looks up `Employee.emailHash`. A known hash reuses that person's token (and progress); an unknown hash creates a new learner under the auto-made **"Anyone with the link"** campaign. Either way the token goes in an httpOnly cookie and `/t/<token>` opens. The address itself is never stored or logged — only the hash — so the same person is counted once but the database never holds a list of addresses. See [`src/lib/email-hash.ts`](src/lib/email-hash.ts).
 - Every event is stored against the token.
 - Lessons and the quiz are only recorded in order: `/api/events` refuses a lesson until the earlier ones are complete.
 - `POST /api/events` accepts only course events (`link_clicked`, `lesson_completed`, `quiz_passed`) with a short structured value: a lesson slug or a score (regex `^[a-z0-9.-]{1,40}$`). Free text can't get in, and repeats are deduped.

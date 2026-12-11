@@ -35,7 +35,7 @@ export function EmployeeImport({ campaigns, total, canSignIn }: { campaigns: Cam
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[18px] font-semibold tracking-tight">Employees</h1>
-          <p className="mt-1 text-[13px] text-ink-muted">Add the people who may sign in to the training with their work email.</p>
+          <p className="mt-1 text-[13px] text-ink-muted">Pre-register people for a targeted campaign and get a personal link for each. Anyone with the open link can still sign in themselves.</p>
         </div>
         <p className="text-[12.5px] text-ink-muted">
           <span className="font-semibold tabular-nums text-ink">{canSignIn}</span> of {total} can sign in by email

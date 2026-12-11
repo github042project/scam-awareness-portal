@@ -1,23 +1,52 @@
 "use server";
 /**
- * Learner sign-in by work email. The email is hashed and compared; it is never
- * logged, stored or echoed back. On a match we remember the token in an
- * httpOnly cookie and open the learning path.
+ * Learner sign-in by email.
+ *
+ * The link is open to anyone: whoever enters a valid email is let in. The
+ * address is never logged, stored or echoed back — only a keyed hash is kept
+ * (see email-hash.ts), so the same person always lands on the same training
+ * and is counted once, but the database never holds a list of addresses.
+ *
+ *   • known hash  → reuse that token (keeps their progress)
+ *   • new hash    → create a learner under the open "Anyone with the link"
+ *                   campaign, so public sign-ups stay separate from targeted
+ *                   campaigns imported on the admin Employees page
+ *
+ * We then remember the token in an httpOnly cookie and open the learning path.
  */
+import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { emailHash, looksLikeEmail, LEARNER_COOKIE } from "@/lib/email-hash";
 
+/** The campaign that people who self-register from a shared link belong to. */
+const OPEN_CAMPAIGN = "Anyone with the link";
+const newToken = () => randomBytes(9).toString("base64url"); // 12 url-safe chars, unguessable
+
+/** Find (or create once) the campaign that open sign-ups are grouped under. */
+async function openCampaignId(): Promise<string> {
+  const existing = await db.campaign.findFirst({ where: { name: OPEN_CAMPAIGN }, select: { id: true } });
+  if (existing) return existing.id;
+  return (await db.campaign.create({ data: { name: OPEN_CAMPAIGN, sentAt: new Date() }, select: { id: true } })).id;
+}
+
 export async function signIn(_prev: string | null, form: FormData): Promise<string | null> {
   const email = String(form.get("email") ?? "");
-  if (!looksLikeEmail(email)) return "Please enter your work email address.";
+  if (!looksLikeEmail(email)) return "Please enter a valid email address.";
 
   const hash = emailHash(email);
-  if (!hash) return "Email sign-in isn't set up yet. Please use the link from your training email.";
+  if (!hash) return "Sign-in isn't set up yet. Please try again later, or use the link from your email.";
 
-  const employee = await db.employee.findUnique({ where: { emailHash: hash }, select: { token: true } });
-  if (!employee) return "This email isn't on the training list. Check the spelling, or contact the security team.";
+  // Same person as before? Keep their token (and progress). Otherwise sign them up.
+  let employee = await db.employee.findUnique({ where: { emailHash: hash }, select: { token: true } });
+  if (!employee) {
+    const campaignId = await openCampaignId();
+    employee = await db.employee.create({
+      data: { token: newToken(), emailHash: hash, department: "Public", campaignId },
+      select: { token: true },
+    });
+  }
 
   (await cookies()).set(LEARNER_COOKIE, employee.token, {
     httpOnly: true,
