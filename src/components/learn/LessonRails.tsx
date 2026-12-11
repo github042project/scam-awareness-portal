@@ -82,7 +82,7 @@ export function LessonOutline({ lesson, step, reached, onGo }: {
 export function CourseRail({ active }: { active: string }) {
   const { token, progress } = useCourse();
   const content = useContent();
-  const path = buildPath(content.lessons, progress, `/t/${token}`, { title: content.quizPage.title, summary: "" });
+  const path = buildPath(content.lessons, progress, `/t/${token}`, { title: content.quizPage.title, summary: "" }, content.flow);
   const pct = Math.round((path.doneCount / path.total) * 100);
 
   return (
@@ -167,7 +167,7 @@ const OUTCOMES = [
 export function PathProgressRail() {
   const { token, progress } = useCourse();
   const content = useContent();
-  const path = buildPath(content.lessons, progress, `/t/${token}`, { title: content.quizPage.title, summary: "" });
+  const path = buildPath(content.lessons, progress, `/t/${token}`, { title: content.quizPage.title, summary: "" }, content.flow);
   const pct = Math.round((path.doneCount / path.total) * 100);
   const minutesLeft = path.steps.filter((s) => s.status !== "done").reduce((m, s) => m + s.minutes, 0);
   const R = 30;

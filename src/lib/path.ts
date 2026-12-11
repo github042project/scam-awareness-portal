@@ -26,9 +26,31 @@ export type PathStep = {
 
 export const QUIZ_MINUTES = 4;
 
-export function buildPath(lessons: Lesson[], progress: Progress, base: string, quiz: { title: string; summary: string }) {
-  const raw = [
-    ...lessons.filter((l) => !l.hidden).map((l) => ({
+/**
+ * The trainee's step order: visible lesson slugs and the literal "quiz", in the
+ * admin-defined `flow` order (quiz can sit anywhere). Falls back to lessons in
+ * array order then the quiz, and always ends up with every visible lesson and
+ * exactly one quiz.
+ */
+export function courseFlow(lessons: Lesson[], flow?: string[]): string[] {
+  const visible = lessons.filter((l) => !l.hidden).map((l) => l.slug);
+  const allowed = new Set([...visible, "quiz"]);
+  const base = flow && flow.length ? flow : [...visible, "quiz"];
+  const ordered: string[] = [];
+  for (const k of base) if (allowed.has(k) && !ordered.includes(k)) ordered.push(k);
+  for (const s of visible) if (!ordered.includes(s)) ordered.push(s);
+  if (!ordered.includes("quiz")) ordered.push("quiz");
+  return ordered;
+}
+
+export function buildPath(lessons: Lesson[], progress: Progress, base: string, quiz: { title: string; summary: string }, flow?: string[]) {
+  const bySlug = new Map(lessons.map((l) => [l.slug, l]));
+  const raw = courseFlow(lessons, flow).map((key) => {
+    if (key === "quiz") {
+      return { key: "quiz", kind: "quiz" as const, title: quiz.title, summary: quiz.summary, minutes: QUIZ_MINUTES, href: `${base}/quiz`, done: progress.quizPassed };
+    }
+    const l = bySlug.get(key)!;
+    return {
       key: l.slug,
       kind: "lesson" as const,
       title: l.title,
@@ -36,9 +58,8 @@ export function buildPath(lessons: Lesson[], progress: Progress, base: string, q
       minutes: l.minutes,
       href: `${base}/lesson/${l.slug}`,
       done: progress.lessons.includes(l.slug),
-    })),
-    { key: "quiz", kind: "quiz" as const, title: quiz.title, summary: quiz.summary, minutes: QUIZ_MINUTES, href: `${base}/quiz`, done: progress.quizPassed },
-  ];
+    };
+  });
 
   const currentIndex = raw.findIndex((s) => !s.done);
   const steps: PathStep[] = raw.map(({ done, ...s }, i) => ({

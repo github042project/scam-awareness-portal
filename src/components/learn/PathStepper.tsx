@@ -17,12 +17,12 @@ import { buildPath } from "@/lib/path";
 export function PathStepper({ active }: { active: string }) {
   const { token, progress } = useCourse();
   const content = useContent();
-  const path = buildPath(content.lessons, progress, `/t/${token}`, { title: content.quizPage.title, summary: "" });
+  const path = buildPath(content.lessons, progress, `/t/${token}`, { title: content.quizPage.title, summary: "" }, content.flow);
   const here = path.steps.find((s) => s.key === active);
   const left = path.total - path.doneCount;
   const lessonCount = path.total - 1; // steps minus the quiz (hidden lessons excluded)
 
-  const where = here?.kind === "quiz" ? "Final quiz" : `Lesson ${here?.number ?? 1} of ${lessonCount}`;
+  const where = here?.kind === "quiz" ? "Quiz" : `Lesson ${here?.number ?? 1} of ${lessonCount}`;
   const remaining = left === 0 ? "All steps done" : `${left} step${left === 1 ? "" : "s"} left`;
 
   return (
@@ -31,7 +31,7 @@ export function PathStepper({ active }: { active: string }) {
         {path.steps.map((s, i) => {
           const isHere = s.key === active;
           const done = s.status === "done";
-          const label = `${s.kind === "quiz" ? "Final quiz" : `Lesson ${s.number}: ${s.title}`} · ${isHere ? "You are here" : done ? "Done" : s.status === "current" ? "Up next" : "Locked"}`;
+          const label = `${s.kind === "quiz" ? "Quiz" : `Lesson ${s.number}: ${s.title}`} · ${isHere ? "You are here" : done ? "Done" : s.status === "current" ? "Up next" : "Locked"}`;
           const node = `grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold tabular-nums transition-colors ${
             isHere
               ? done

@@ -20,10 +20,10 @@ export type Node =
   | { t: "bool"; label: string; help?: string }
   | { t: "choice"; label: string; options: { value: string; label: string }[] }
   | { t: "id"; prefix: string }
-  | { t: "object"; label?: string; help?: string; fields: Record<string, Node>; optional?: { add: string; make: () => any } }
+  | { t: "object"; label?: string; help?: string; fields: Record<string, Node>; optional?: { add: string; make: () => any }; custom?: "choice-options" }
   | { t: "list"; label: string; help?: string; of: Node; make: () => any; max: number; min?: number; itemTitle?: (v: any, i: number) => string; titleKey?: string }
   | { t: "map"; label: string; help?: string; of: Node; make: () => any; max: number }
-  | { t: "union"; tag: string; tagLabel?: string; variants: Record<string, { label: string; fields: Record<string, Node> }> };
+  | { t: "union"; tag: string; tagLabel?: string; variants: Record<string, { label: string; fields: Record<string, Node>; custom?: "choice-options" }> };
 
 const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
 const text = (label: string, extra: Partial<Extract<Node, { t: "text" }>> = {}): Node => ({ t: "text", label, ...extra });
@@ -110,6 +110,7 @@ const block: Node = {
           t: "object",
           label: "Quick check after the video",
           help: "Optional. Appears once the video has been watched; a correct answer unlocks Continue.",
+          custom: "choice-options",
           optional: { add: "Add a quick check", make: () => ({ q: "", options: ["", ""], answer: 0, explain: "" }) },
           fields: {
             q: text("Question"),
@@ -179,6 +180,7 @@ const question: Node = {
   variants: {
     choice: {
       label: "Multiple choice / scenario",
+      custom: "choice-options",
       fields: {
         id: { t: "id", prefix: "q" },
         q: long("Question"),
@@ -277,6 +279,7 @@ export const contentSchema: Extract<Node, { t: "object" }> = {
       make: () => ({ kind: "choice", id: uid("q"), q: "", scenario: "", withEmail: false, options: ["", "", "", ""], answer: 0, explain: "" }),
       itemTitle: (v, i) => `Q${i + 1}. ${v.q || "New question"}`,
     },
+    flow: { t: "list", label: "Course flow", of: text("Step"), make: () => "quiz", max: 20 },
     sectionLabels: {
       t: "object",
       label: "Editor section names (optional)",
@@ -417,6 +420,16 @@ export function sanitizeContent(raw: unknown): CourseContent {
   };
   dedupe(c.lessons, "slug", "lesson");
   dedupe(c.quiz, "id", "q");
+
+  // Normalise the course flow: keep only real steps, drop duplicates, then make
+  // sure every lesson (hidden included) and the quiz appear exactly once.
+  const slugs = c.lessons.map((l) => l.slug);
+  const allowed = new Set([...slugs, "quiz"]);
+  const flow: string[] = [];
+  for (const k of c.flow ?? []) if (allowed.has(k) && !flow.includes(k)) flow.push(k);
+  for (const s of slugs) if (!flow.includes(s)) flow.push(s);
+  if (!flow.includes("quiz")) flow.push("quiz");
+  c.flow = flow;
   return c;
 }
 

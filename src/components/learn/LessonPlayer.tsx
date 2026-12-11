@@ -26,7 +26,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const content = useContent();
   const router = useRouter();
   const base = `/t/${token}`;
-  const path = buildPath(content.lessons, progress, base, { title: content.quizPage.title, summary: "" });
+  const path = buildPath(content.lessons, progress, base, { title: content.quizPage.title, summary: "" }, content.flow);
   const me = path.steps.find((s) => s.key === lesson.slug)!;
   const reviewing = progress.lessons.includes(lesson.slug);
 
@@ -124,7 +124,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               </h2>
               {nextStep && (
                 <p className="mt-6 text-[14px] text-ink-muted">
-                  Next: {nextStep.kind === "quiz" ? "the final quiz" : `Lesson ${nextStep.number}, ${nextStep.title}`}
+                  Next: {nextStep.kind === "quiz" ? "the quiz" : `Lesson ${nextStep.number}, ${nextStep.title}`}
                 </p>
               )}
             </div>

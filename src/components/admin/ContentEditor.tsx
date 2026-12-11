@@ -16,6 +16,7 @@ import { discardDraftAction, publishAction, resetContentAction, saveDraftAction 
 import { PageHeader } from "../shell/PageHeader";
 import { Slide } from "../shell/Slide";
 import { FieldEditor } from "./FieldEditor";
+import { CourseFlowEditor } from "./CourseFlowEditor";
 
 const PREVIEW_COOKIE = "pa_preview";
 type SaveState = "saved" | "saving" | "unsaved" | "error";
@@ -188,6 +189,14 @@ export function ContentEditor({
 
       <Slide index={index} id={section} className="mt-4 space-y-3">
         {meta.keys.map((k) => {
+          // The Lessons section is the Course-flow editor (lessons + quiz, reorderable together)
+          if (k === "lessons") {
+            return (
+              <section key={k} className="card p-4">
+                <CourseFlowEditor content={content} onChange={setContent} quizHref="/admin/content?section=quiz" />
+              </section>
+            );
+          }
           const node = contentSchema.fields[k];
           const title = node.t === "object" && node.label ? node.label : null;
           return (

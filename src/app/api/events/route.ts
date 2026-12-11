@@ -12,6 +12,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getContent } from "@/lib/content-store";
+import { courseFlow } from "@/lib/path";
 import { CLIENT_EVENT_TYPES, DEDUPED_TYPES, isEventType } from "@/lib/events";
 
 const VALUE_RE = /^[a-z0-9.-]{1,40}$/i; // lesson slugs, quiz score "90"
@@ -38,15 +39,19 @@ export async function POST(req: Request) {
   if (!employee) return NextResponse.json({ error: "unknown token" }, { status: 404 });
 
   if (type === "lesson_completed" || type === "quiz_passed") {
-    const slugs = (await getContent()).lessons.filter((l) => !l.hidden).map((l) => l.slug);
+    const content = await getContent();
+    // The trainee's step order (visible lessons + the quiz, quiz placeable anywhere)
+    const steps = courseFlow(content.lessons, content.flow);
     const done = new Set(
       (await db.event.findMany({ where: { token, type: "lesson_completed" }, select: { value: true } })).map((e) => e.value),
     );
-    const idx = type === "lesson_completed" ? slugs.indexOf(value as string) : slugs.length;
-    if (idx < 0) return NextResponse.json({ error: "unknown lesson" }, { status: 400 });
-    if (slugs.slice(0, idx).some((s) => !done.has(s))) {
-      return NextResponse.json({ error: "finish the earlier lessons first" }, { status: 409 });
-    }
+    const quizPassed = (await db.event.count({ where: { token, type: "quiz_passed" } })) > 0;
+    const key = type === "lesson_completed" ? (value as string) : "quiz";
+    const pos = steps.indexOf(key);
+    if (pos < 0) return NextResponse.json({ error: "unknown lesson" }, { status: 400 });
+    // Every step before this one in the flow must already be done
+    const blocked = steps.slice(0, pos).some((s) => (s === "quiz" ? !quizPassed : !done.has(s)));
+    if (blocked) return NextResponse.json({ error: "finish the earlier steps first" }, { status: 409 });
   }
 
   if (DEDUPED_TYPES.includes(type)) {

@@ -556,6 +556,12 @@ export type CourseContent = {
   footer: string;
   /** Admin-only display names for the editor's fixed sections (keys stay fixed). */
   sectionLabels?: { general?: string; home?: string; lessons?: string; quiz?: string };
+  /**
+   * The order trainees move through the course: lesson slugs and the literal
+   * "quiz", in sequence. Lets the quiz sit anywhere among the lessons. Missing
+   * or stale entries are normalised on save (lessons in array order, quiz last).
+   */
+  flow?: string[];
 };
 
 export const defaultContent: CourseContent = {

@@ -17,7 +17,7 @@ import { buildPath, type PathStep } from "@/lib/path";
 export function LearningPath() {
   const { token, progress, ready } = useCourse();
   const content = useContent();
-  const path = buildPath(content.lessons, progress, `/t/${token}`, { title: content.quizPage.title, summary: "Show what you've learned." });
+  const path = buildPath(content.lessons, progress, `/t/${token}`, { title: content.quizPage.title, summary: "Show what you've learned." }, content.flow);
   const pct = Math.round((path.doneCount / path.total) * 100);
   const finished = path.next === null;
   const started = path.doneCount > 0 || Object.keys(progress.lessonStep).length > 0;

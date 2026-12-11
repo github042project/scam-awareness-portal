@@ -86,8 +86,9 @@ export function QuizPlayer() {
 
   /* ---------------- intro ---------------- */
   if (stage === "intro") {
-    const path = buildPath(lessons, progress, base, { title: quizPage.title, summary: "" });
-    const lessonsLeft = lessons.filter((l) => !progress.lessons.includes(l.slug)).length;
+    const path = buildPath(content.lessons, progress, base, { title: quizPage.title, summary: "" }, content.flow);
+    const quizIdx = path.steps.findIndex((s) => s.kind === "quiz");
+    const stepsLeft = path.steps.slice(0, quizIdx).filter((s) => s.status !== "done").length;
     return (
       <div className="animate-rise mx-auto max-w-[632px]">
         <p className="text-[13px] font-medium text-ink-muted">Final step</p>
@@ -98,15 +99,15 @@ export function QuizPlayer() {
           <li className="flex gap-2"><Check size={17} aria-hidden className="mt-0.5 text-brand" /> Score {quizPage.passMark}% or more to pass</li>
           <li className="flex gap-2"><Check size={17} aria-hidden className="mt-0.5 text-brand" /> Some questions use a practice email</li>
         </ul>
-        {lessonsLeft > 0 && (
+        {stepsLeft > 0 && (
           <div className="mt-6">
-            <Feedback tone="info" title={`You have ${lessonsLeft} lesson${lessonsLeft > 1 ? "s" : ""} left`}>
-              The quiz opens after the lessons.{" "}
+            <Feedback tone="info" title={`You have ${stepsLeft} step${stepsLeft > 1 ? "s" : ""} left first`}>
+              The quiz opens once the earlier steps are done.{" "}
               {path.next && <Link className="font-medium text-brand-dark underline underline-offset-2" href={path.next.href}>Go to {path.next.title}</Link>}
             </Feedback>
           </div>
         )}
-        <button type="button" className="btn-cta group mt-8 w-full sm:w-auto" disabled={lessonsLeft > 0} onClick={() => setStage("question")}>
+        <button type="button" className="btn-cta group mt-8 w-full sm:w-auto" disabled={stepsLeft > 0} onClick={() => setStage("question")}>
           Start the quiz <ArrowRight size={18} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
         </button>
       </div>

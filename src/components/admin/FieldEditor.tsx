@@ -85,9 +85,7 @@ export function FieldEditor({ node, value, onChange, label }: Props) {
               ))}
             </select>
           </div>
-          {Object.entries(variant.fields).map(([k, child]) => (
-            <FieldEditor key={k} node={child} value={value?.[k]} onChange={(v) => onChange({ ...value, [k]: v })} />
-          ))}
+          {renderFields(variant.fields, value, onChange, variant.custom)}
         </div>
       );
     }
@@ -247,6 +245,100 @@ function MediaUpload({ kind, value, onChange }: { kind: "video" | "image"; value
 
 /* ---------------------------------------------------------------- groups */
 
+/**
+ * Render the fields of an object / union variant. When the group is marked
+ * `custom: "choice-options"`, the `options` array and its `answer` index are
+ * drawn as one widget (tick the correct option, drag to reorder) and the bare
+ * `answer` field is hidden.
+ */
+function renderFields(fields: Record<string, Node>, value: any, onChange: (v: any) => void, custom?: "choice-options") {
+  return Object.entries(fields).map(([k, child]) => {
+    if (custom === "choice-options") {
+      if (k === "answer") return null;
+      if (k === "options") {
+        return (
+          <ChoiceOptionsEditor
+            key={k}
+            node={child}
+            options={value?.options ?? []}
+            answer={value?.answer ?? 0}
+            onChange={(options, answer) => onChange({ ...value, options, answer })}
+          />
+        );
+      }
+    }
+    return <FieldEditor key={k} node={child} value={value?.[k]} onChange={(v) => onChange({ ...value, [k]: v })} />;
+  });
+}
+
+/** Answer options with an inline "correct" radio; reordering keeps it correct. */
+function ChoiceOptionsEditor({ node, options, answer, onChange }: { node: Node; options: string[]; answer: number; onChange: (options: string[], answer: number) => void }) {
+  const list = node as Extract<Node, { t: "list" }>;
+  const max = list.max ?? 6;
+  const min = 2;
+  const name = useId();
+  const ids = options.map((_, i) => String(i));
+
+  const reorder = (from: number, to: number) => {
+    let a = answer;
+    if (answer === from) a = to;
+    else if (from < answer && answer <= to) a = answer - 1;
+    else if (to <= answer && answer < from) a = answer + 1;
+    onChange(move(options, from, to), a);
+  };
+  const del = (i: number) => {
+    const opts = options.filter((_, n) => n !== i);
+    let a = answer === i ? 0 : answer > i ? answer - 1 : answer;
+    a = Math.min(Math.max(0, a), Math.max(0, opts.length - 1));
+    onChange(opts, a);
+  };
+
+  return (
+    <div>
+      <FieldLabel>{list.label}</FieldLabel>
+      <p className="mt-0.5 text-[11.5px] text-ink-muted">Tick the correct answer. Drag to reorder.</p>
+      <SortableList ids={ids} onReorder={reorder}>
+        <ul className="mt-1.5 space-y-1.5">
+          {options.map((opt, i) => (
+            <SortableItem key={i} id={String(i)}>
+              {({ handle }) => (
+                <li className={`flex items-center gap-1.5 rounded-lg border px-1 py-1 ${i === answer ? "border-correct/40 bg-correct-soft" : "border-line bg-surface"}`}>
+                  {handle}
+                  <input
+                    type="radio"
+                    name={name}
+                    checked={i === answer}
+                    onChange={() => onChange(options, i)}
+                    aria-label={`Mark option ${i + 1} as the correct answer`}
+                    title="Mark as the correct answer"
+                    className="h-4 w-4 shrink-0 cursor-pointer"
+                    style={{ accentColor: "var(--color-correct, #16a34a)" }}
+                  />
+                  <input className="field" value={opt} placeholder={`Option ${i + 1}`} aria-label={`Option ${i + 1}`} onChange={(e) => onChange(options.map((x, n) => (n === i ? e.target.value : x)), answer)} />
+                  <button
+                    type="button"
+                    disabled={options.length <= min}
+                    onClick={() => del(i)}
+                    aria-label={`Delete option ${i + 1}`}
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink-muted transition-colors hover:bg-canvas hover:text-wrong disabled:opacity-30 disabled:hover:bg-transparent"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </li>
+              )}
+            </SortableItem>
+          ))}
+        </ul>
+      </SortableList>
+      {options.length < max && (
+        <button type="button" className="mt-2 flex items-center gap-1 text-[12px] font-medium text-brand-dark hover:underline" onClick={() => onChange([...options, ""], answer)}>
+          <Plus size={13} aria-hidden /> Add option
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ObjectField({ node, value, onChange, label }: { node: Extract<Node, { t: "object" }>; value: any; onChange: (v: any) => void; label?: string }) {
   const title = label ?? node.label;
   if (node.optional && (value === null || value === undefined)) {
@@ -256,13 +348,7 @@ function ObjectField({ node, value, onChange, label }: { node: Extract<Node, { t
       </button>
     );
   }
-  const body = (
-    <div className="space-y-3">
-      {Object.entries(node.fields).map(([k, child]) => (
-        <FieldEditor key={k} node={child} value={value?.[k]} onChange={(v) => onChange({ ...value, [k]: v })} />
-      ))}
-    </div>
-  );
+  const body = <div className="space-y-3">{renderFields(node.fields, value, onChange, node.custom)}</div>;
   if (!title) return body;
   return (
     <fieldset className="rounded-lg border border-line bg-canvas/40 p-3">
