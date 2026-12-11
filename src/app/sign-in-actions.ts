@@ -19,6 +19,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { emailHash, looksLikeEmail, LEARNER_COOKIE } from "@/lib/email-hash";
+import { mailDomainExists } from "@/lib/email-domain";
 
 /** The campaign that people who self-register from a shared link belong to. */
 const OPEN_CAMPAIGN = "Anyone with the link";
@@ -34,6 +35,11 @@ async function openCampaignId(): Promise<string> {
 export async function signIn(_prev: string | null, form: FormData): Promise<string | null> {
   const email = String(form.get("email") ?? "");
   if (!looksLikeEmail(email)) return "Please enter a valid email address.";
+
+  // The domain must actually accept mail — catches typos and made-up domains.
+  if (!(await mailDomainExists(email))) {
+    return "We couldn't find that email's provider. Please check the spelling (for example gmail.com).";
+  }
 
   const hash = emailHash(email);
   if (!hash) return "Sign-in isn't set up yet. Please try again later, or use the link from your email.";
