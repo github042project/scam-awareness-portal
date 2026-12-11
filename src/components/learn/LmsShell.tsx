@@ -11,6 +11,7 @@ import { useContent } from "@/lib/content-context";
 import { useCourse } from "@/lib/progress";
 import { SoundToggle, UiSounds } from "./UiSounds";
 import { CourseContentPanel } from "./CourseContentPanel";
+import { CourseAssistant } from "./CourseAssistant";
 
 export function LmsShell({ children, active }: { children: React.ReactNode; active: { key: string; screen?: number } }) {
   const content = useContent();
@@ -38,9 +39,9 @@ export function LmsShell({ children, active }: { children: React.ReactNode; acti
         {/* Icon rail */}
         <nav aria-label="Course navigation" className="sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-3 md:flex">
           <Link href={base} aria-label="Course home" className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-brand text-[15px] font-bold text-white">{initial}</Link>
-          <RailIcon href={base} label="Course" Icon={Home} />
-          <RailIcon label="Course content" Icon={PanelRightOpen} onClick={() => { setPanelOpen(true); setDrawer(true); }} />
-          <RailIcon href={`mailto:${content.org.reportEmail}`} label={`Help · ${content.org.securityTeam}`} Icon={CircleHelp} />
+          <RailIcon href={base} label="Course home" Icon={Home} />
+          <RailIcon label="Show or hide course content" Icon={PanelRightOpen} onClick={() => { setPanelOpen((o) => !o); setDrawer((d) => !d); }} />
+          <RailIcon label="Ask the Learning Assistant" Icon={CircleHelp} onClick={() => window.dispatchEvent(new Event("pa:open-assistant"))} />
           <div className="mt-auto flex flex-col items-center gap-2">
             <SoundToggle />
             <span className="grid h-9 w-9 place-items-center rounded-full bg-canvas text-ink-muted" title="You"><User size={16} aria-hidden /></span>
@@ -80,6 +81,8 @@ export function LmsShell({ children, active }: { children: React.ReactNode; acti
           </aside>
         </div>
       )}
+
+      <CourseAssistant />
     </div>
   );
 }

@@ -158,8 +158,12 @@ export type Block = { hidden?: boolean } & (
       captions: string;
       /** One caption line per entry; also shown as the text alternative */
       transcript: string[];
-      /** Optional question after the video; a correct answer unlocks Continue */
-      check?: VideoCheck | null;
+      /**
+       * Optional quick-check questions. After the video, a random few of these
+       * are asked one at a time; a correct answer slides to the next, and
+       * answering them all unlocks Continue.
+       */
+      checks?: VideoCheck[];
     }
   | { type: "matching"; prompt: string; pairs: MatchPair[] }
   | {
@@ -221,12 +225,12 @@ export const lessons: Lesson[] = [
           "Real companies never ask for your password, OTP or Aadhaar by email.",
           "Next time, pause and check who sent it, and where the link goes.",
         ],
-        check: {
+        checks: [{
           q: "What makes most phishing emails work?",
           options: ["Pressure that makes you act before you think", "Perfect spelling and a company logo", "A long, detailed explanation"],
           answer: 0,
           explain: "Urgency is the hook. Slowing down for ten seconds beats most phishing.",
-        },
+        }],
       },
     ],
     takeaway: "Before you click, check who sent it, what it wants, and where the link really goes.",
@@ -269,12 +273,12 @@ export const lessons: Lesson[] = [
           "Read the address from right to left. The part before .com or .in is the real owner.",
           "secure-airtel.verify-now.top belongs to verify-now.top, not Airtel.",
         ],
-        check: {
+        checks: [{
           q: "Who really owns secure-airtel.verify-now.top?",
           options: ["Airtel", "verify-now.top", "secure-airtel"],
           answer: 1,
           explain: "Read right to left: the part just before the ending (.top) is the real owner.",
-        },
+        }],
       },
       { type: "spot", prompt: "Try it yourself. Find at least 3 red flags in this parcel message.", email: parcelEmail },
       {
@@ -330,12 +334,12 @@ export const lessons: Lesson[] = [
           "If you get a prompt you didn't start, someone has your password.",
           "Deny it, change your password, and report it.",
         ],
-        check: {
+        checks: [{
           q: "You get an MFA prompt you didn't start. What does it mean?",
           options: ["Someone probably has your password", "The app is just updating", "Nothing. Approve it to make it go away"],
           answer: 0,
           explain: "Deny it, change your password and report it.",
-        },
+        }],
       },
       {
         type: "sort",
@@ -393,12 +397,12 @@ export const lessons: Lesson[] = [
           "They can then block it for everyone else.",
           "Reported something that turns out to be real? That's still the right call.",
         ],
-        check: {
+        checks: [{
           q: "You reported an email that turned out to be real. Was that right?",
           options: ["Yes, reporting was still the right call", "No, it wasted the security team's time"],
           answer: 0,
           explain: "The security team would much rather check a real email than miss a fake one.",
-        },
+        }],
       },
       {
         type: "realOrFake",

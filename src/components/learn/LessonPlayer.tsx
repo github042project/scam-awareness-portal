@@ -157,7 +157,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           <div className="flex items-center gap-3">
             {!canContinue && (
               <span className="hidden text-[13px] text-ink-muted sm:inline">
-                {block?.type === "video" ? (block.check ? "Watch to the end and answer the check" : "Watch to the end to continue") : "Finish the activity to continue"}
+                {block?.type === "video" ? (block.checks?.length ? "Watch to the end and answer the check" : "Watch to the end to continue") : "Finish the activity to continue"}
               </span>
             )}
             {onTakeaway ? (

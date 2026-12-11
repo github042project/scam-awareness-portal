@@ -20,9 +20,9 @@
  * Captions: the block's WebVTT file if set; otherwise built from the
  * transcript lines spread evenly over the clip. A UX control, not DRM.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Captions, CaptionsOff, Check, Info, Maximize, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
-import type { Block } from "@/lib/content";
+import type { Block, VideoCheck } from "@/lib/content";
 import { useCourse } from "@/lib/progress";
 import { ActivityHeader, Feedback, type BlockProps } from "../Feedback";
 
@@ -94,8 +94,14 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
   const [cc, setCc] = useState(true);
   const [full, setFull] = useState(false);
   const [notice, setNotice] = useState(false);
-  const [picked, setPicked] = useState<number | null>(null);
   const [autoCaptions, setAutoCaptions] = useState<string | null>(null);
+
+  // Quick checks: after the video, a random few are asked one at a time.
+  const allChecks = useMemo(() => block.checks ?? [], [block.checks]);
+  const [quizSet, setQuizSet] = useState<VideoCheck[]>([]);
+  const [qIdx, setQIdx] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -109,10 +115,34 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
     if (localStorage.getItem(storeKey) === "1") setWatched(true);
   }, [storeKey]);
 
-  const checkOk = !block.check || picked === block.check.answer;
+  // Once the video is watched, pick a random number of the checks (random order).
   useEffect(() => {
-    if (watched && checkOk) onDone();
-  }, [watched, checkOk, onDone]);
+    if (!watched || allChecks.length === 0 || quizSet.length > 0) return;
+    const shuffled = [...allChecks].sort(() => Math.random() - 0.5);
+    const count = 1 + Math.floor(Math.random() * allChecks.length);
+    setQuizSet(shuffled.slice(0, count));
+    setQIdx(0);
+    setPicked(null);
+  }, [watched, allChecks, quizSet.length]);
+
+  const currentCheck: VideoCheck | undefined = quizSet[qIdx];
+  const currentOk = picked !== null && picked === currentCheck?.answer;
+  const answeredAll = allChecks.length === 0 || (quizSet.length > 0 && qIdx >= quizSet.length);
+
+  // Continue unlocks once the video is watched and every asked question is answered.
+  useEffect(() => {
+    if (watched && answeredAll) onDone();
+  }, [watched, answeredAll, onDone]);
+
+  // A correct answer slides on to the next question after a short beat.
+  useEffect(() => {
+    if (!currentOk) return;
+    advanceTimer.current = setTimeout(() => { setQIdx((n) => n + 1); setPicked(null); }, 1100);
+    return () => clearTimeout(advanceTimer.current);
+  }, [currentOk]);
+  useEffect(() => () => clearTimeout(advanceTimer.current), []);
+
+  const rewatch = () => { setQuizSet([]); setQIdx(0); setPicked(null); seek(0); play(); };
 
   const markWatched = useCallback(() => {
     setWatched(true);
@@ -342,21 +372,23 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
             )}
           </button>
 
-          {/* When the clip ends, the quick check slides up over the video frame */}
-          {block.check && watched && !playing && (
-            <div className="lms-reveal absolute inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-5">
-              <div className="w-full max-w-md rounded-xl bg-surface p-4 text-ink shadow-xl sm:p-5">
+          {/* When the clip ends, a random few quick checks slide up over the frame, one at a time */}
+          {currentCheck && watched && !playing && !answeredAll && (
+            <div className="absolute inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-5">
+              <div key={qIdx} className="lms-reveal w-full max-w-md rounded-xl bg-surface p-4 text-ink shadow-xl sm:p-5">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-[14px] font-semibold">Quick check</h3>
-                  <button type="button" onClick={() => { seek(0); play(); }} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ink-muted transition-colors hover:text-ink">
+                  <h3 className="text-[14px] font-semibold">
+                    Quick check{quizSet.length > 1 ? <span className="ml-1.5 font-normal text-ink-muted">{qIdx + 1} of {quizSet.length}</span> : null}
+                  </h3>
+                  <button type="button" onClick={rewatch} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ink-muted transition-colors hover:text-ink">
                     <RotateCcw size={13} aria-hidden /> Rewatch
                   </button>
                 </div>
-                <p className="mt-3 text-[14.5px] leading-snug">{block.check.q}</p>
+                <p className="mt-3 text-[14.5px] leading-snug">{currentCheck.q}</p>
                 <div className="mt-3 space-y-2" role="radiogroup" aria-label="Quick check">
-                  {block.check.options.map((opt, n) => {
+                  {currentCheck.options.map((opt, n) => {
                     const chosen = picked === n;
-                    const right = n === block.check!.answer;
+                    const right = n === currentCheck.answer;
                     const style = chosen ? (right ? "!border-correct/40 !bg-correct-soft" : "!border-wrong/40 !bg-wrong-soft") : "";
                     return (
                       <button
@@ -364,7 +396,7 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
                         type="button"
                         role="radio"
                         aria-checked={chosen}
-                        disabled={checkOk && picked !== null}
+                        disabled={currentOk}
                         onClick={() => setPicked(n)}
                         className={`option flex items-center gap-3 ${style}`}
                       >
@@ -380,8 +412,8 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
                 </div>
                 {picked !== null && (
                   <div className="mt-3">
-                    <Feedback tone={checkOk ? "right" : "wrong"} title={checkOk ? "That's right" : "Not quite — here's why"}>
-                      {block.check.explain}
+                    <Feedback tone={currentOk ? "right" : "wrong"} title={currentOk ? (qIdx + 1 < quizSet.length ? "Correct — next one…" : "That's right") : "Not quite — here's why"}>
+                      {currentCheck.explain}
                     </Feedback>
                   </div>
                 )}

@@ -106,17 +106,23 @@ const block: Node = {
         src: text("Video", { upload: "video", max: 1000, help: "Upload an MP4/WebM, paste a direct link to one, or paste a YouTube link. Keep it under 2 minutes." }),
         captions: text("Captions file (optional)", { max: 1000, help: "Link to a WebVTT (.vtt) file. Leave blank to build captions from the transcript." }),
         transcript: textList("Transcript (one line per caption)", "Line", 30, "Shown beside the video as follow-along key points, and as the text alternative."),
-        check: {
-          t: "object",
-          label: "Quick check after the video",
-          help: "Optional. Appears once the video has been watched; a correct answer unlocks Continue.",
-          custom: "choice-options",
-          optional: { add: "Add a quick check", make: () => ({ q: "", options: ["", ""], answer: 0, explain: "" }) },
-          fields: {
-            q: text("Question"),
-            options: textList("Answer options", "Option", 4),
-            answer: { t: "number", label: "Correct option number", min: 1, max: 4, oneBased: true, help: "1 = the first option above." },
-            explain: long("Explanation (shown after answering)", { max: 300 }),
+        checks: {
+          t: "list",
+          label: "Quick checks after the video",
+          help: "Optional. After the video a random few of these are asked, one at a time; a correct answer slides to the next.",
+          titleKey: "q",
+          min: 0,
+          max: 8,
+          make: () => ({ q: "", options: ["", ""], answer: 0, explain: "" }),
+          of: {
+            t: "object",
+            custom: "choice-options",
+            fields: {
+              q: text("Question"),
+              options: textList("Answer options", "Option", 4),
+              answer: { t: "number", label: "Correct option number", min: 1, max: 4, oneBased: true, help: "1 = the first option above." },
+              explain: long("Explanation (shown after answering)", { max: 300 }),
+            },
           },
         },
       },
@@ -393,16 +399,26 @@ export const CONTENT_VERSION = 2;
 export function sanitizeContent(raw: unknown): CourseContent {
   let src: Record<string, any> = isObj(raw) ? raw : {};
   if (src.version !== CONTENT_VERSION) src = { org: src.org, footer: src.footer };
+  // Migrate a single legacy `check` on a video into the new `checks` list.
+  for (const l of Array.isArray(src.lessons) ? src.lessons : []) {
+    if (!l || !Array.isArray(l.blocks)) continue;
+    for (const b of l.blocks) {
+      if (b && b.type === "video" && b.check && !Array.isArray(b.checks)) b.checks = [b.check];
+    }
+  }
   // Anything missing (e.g. a field added in a later version) falls back to the default
   const c = sanitize(src, contentSchema, defaultContent) as CourseContent;
   fixEmailFlags(c.quizEmail);
   for (const l of c.lessons) for (const b of l.blocks) {
     if (b.type === "spot") fixEmailFlags(b.email);
-    if (b.type === "video" && b.check) {
-      const opts = b.check.options.filter((o) => o.trim());
-      // A question without a real question or two options is dropped rather than shown broken
-      if (!b.check.q.trim() || opts.length < 2) b.check = null;
-      else b.check.answer = Math.min(b.check.answer, b.check.options.length - 1);
+    if (b.type === "video") {
+      // Drop any quick-check without a real question or at least two options.
+      b.checks = (b.checks ?? []).filter((ck) => {
+        const opts = ck.options.filter((o) => o.trim());
+        if (!ck.q.trim() || opts.length < 2) return false;
+        ck.answer = Math.min(ck.answer, ck.options.length - 1);
+        return true;
+      });
     }
   }
   for (const q of c.quiz) {
@@ -462,9 +478,9 @@ export function validateContent(c: CourseContent): ContentProblem[] {
     const screens = l.blocks.filter(visible);
     if (screens.length === 0) p.push({ where, message: "Has no visible screens." });
     for (const b of screens) {
-      if (b.type === "video" && b.check) {
-        const opts = b.check.options.filter((o) => o.trim());
-        if (opts.length >= 2 && (b.check.answer < 0 || b.check.answer >= b.check.options.length))
+      if (b.type === "video") for (const ck of b.checks ?? []) {
+        const opts = ck.options.filter((o) => o.trim());
+        if (opts.length >= 2 && (ck.answer < 0 || ck.answer >= ck.options.length))
           p.push({ where, message: "A video quick-check has no valid correct answer." });
       }
     }
