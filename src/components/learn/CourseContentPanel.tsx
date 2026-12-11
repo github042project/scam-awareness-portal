@@ -7,7 +7,7 @@
  * the quiz-anywhere flow and hidden items are respected.
  */
 import Link from "next/link";
-import { BookOpen, Check, ChevronDown, ClipboardCheck, ListChecks, Lock, Play } from "lucide-react";
+import { BookOpen, Check, ChevronDown, ClipboardCheck, Download, ListChecks, Lock, Play } from "lucide-react";
 import type { Block, Lesson } from "@/lib/content";
 import { useContent } from "@/lib/content-context";
 import { useCourse } from "@/lib/progress";
@@ -82,6 +82,12 @@ export function CourseContentPanel({ activeKey, activeScreen = -1, onClose }: { 
             );
           })}
         </ul>
+      </div>
+
+      <div className="border-t border-line p-3">
+        <a href={`${base}/summary`} target="_blank" rel="noopener" className="flex items-center justify-center gap-2 rounded-lg border border-line py-2 text-[13px] font-medium text-ink transition-colors hover:bg-canvas">
+          <Download size={15} aria-hidden /> Download summary (PDF)
+        </a>
       </div>
     </div>
   );

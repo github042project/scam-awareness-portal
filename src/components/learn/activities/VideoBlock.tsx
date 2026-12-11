@@ -21,7 +21,7 @@
  * transcript lines spread evenly over the clip. A UX control, not DRM.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Captions, CaptionsOff, Check, Info, Lock, Maximize, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Captions, CaptionsOff, Check, Info, Maximize, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import type { Block } from "@/lib/content";
 import { useCourse } from "@/lib/progress";
 import { ActivityHeader, Feedback, type BlockProps } from "../Feedback";
@@ -341,6 +341,53 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
               </span>
             )}
           </button>
+
+          {/* When the clip ends, the quick check slides up over the video frame */}
+          {block.check && watched && !playing && (
+            <div className="lms-reveal absolute inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-5">
+              <div className="w-full max-w-md rounded-xl bg-surface p-4 text-ink shadow-xl sm:p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[14px] font-semibold">Quick check</h3>
+                  <button type="button" onClick={() => { seek(0); play(); }} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ink-muted transition-colors hover:text-ink">
+                    <RotateCcw size={13} aria-hidden /> Rewatch
+                  </button>
+                </div>
+                <p className="mt-3 text-[14.5px] leading-snug">{block.check.q}</p>
+                <div className="mt-3 space-y-2" role="radiogroup" aria-label="Quick check">
+                  {block.check.options.map((opt, n) => {
+                    const chosen = picked === n;
+                    const right = n === block.check!.answer;
+                    const style = chosen ? (right ? "!border-correct/40 !bg-correct-soft" : "!border-wrong/40 !bg-wrong-soft") : "";
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={chosen}
+                        disabled={checkOk && picked !== null}
+                        onClick={() => setPicked(n)}
+                        className={`option flex items-center gap-3 ${style}`}
+                      >
+                        <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line text-[11px] font-semibold text-ink-muted">
+                          {String.fromCharCode(65 + n)}
+                        </span>
+                        <span className="flex-1">{opt}</span>
+                        {chosen && right && <Check size={16} aria-hidden className="text-correct" strokeWidth={2.5} />}
+                        {chosen && !right && <RotateCcw size={15} aria-hidden className="text-wrong" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                {picked !== null && (
+                  <div className="mt-3">
+                    <Feedback tone={checkOk ? "right" : "wrong"} title={checkOk ? "That's right" : "Not quite — here's why"}>
+                      {block.check.explain}
+                    </Feedback>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Control bar */}
@@ -440,59 +487,6 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
               );
             })}
           </ol>
-        </section>
-      )}
-
-      {/* Quick check */}
-      {block.check && (
-        <section className="panel mt-3 p-4 sm:p-5" aria-labelledby="qc-title">
-          <div className="flex items-center justify-between gap-3">
-            <h3 id="qc-title" className="text-[14px] font-semibold">Quick check</h3>
-            {!watched && (
-              <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-muted">
-                <Lock size={12} aria-hidden /> Opens when the video ends
-              </span>
-            )}
-          </div>
-          {watched ? (
-            <div className="lms-reveal mt-3">
-              <p className="text-[14.5px]">{block.check.q}</p>
-              <div className="mt-3 space-y-2" role="radiogroup" aria-labelledby="qc-title">
-                {block.check.options.map((opt, n) => {
-                  const chosen = picked === n;
-                  const right = n === block.check!.answer;
-                  const style = chosen ? (right ? "!border-correct/40 !bg-correct-soft" : "!border-wrong/40 !bg-wrong-soft") : "";
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={chosen}
-                      disabled={checkOk && picked !== null}
-                      onClick={() => setPicked(n)}
-                      className={`option flex items-center gap-3 ${style}`}
-                    >
-                      <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line text-[11px] font-semibold text-ink-muted">
-                        {String.fromCharCode(65 + n)}
-                      </span>
-                      <span className="flex-1">{opt}</span>
-                      {chosen && right && <Check size={16} aria-hidden className="text-correct" strokeWidth={2.5} />}
-                      {chosen && !right && <RotateCcw size={15} aria-hidden className="text-wrong" />}
-                    </button>
-                  );
-                })}
-              </div>
-              {picked !== null && (
-                <div className="mt-3">
-                  <Feedback tone={checkOk ? "right" : "wrong"} title={checkOk ? "That's right" : "Not quite. Try another answer."}>
-                    {checkOk ? block.check.explain : null}
-                  </Feedback>
-                </div>
-              )}
-            </div>
-          ) : (
-            <p className="mt-2 text-[13.5px] text-ink-muted">One question to lock in what you just saw.</p>
-          )}
         </section>
       )}
     </div>

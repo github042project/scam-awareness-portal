@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, RotateCcw, Trophy } from "lucide-react";
+import { ArrowRight, Check, Download, RotateCcw, Trophy } from "lucide-react";
 import { EMAIL_PARTS, type EmailPart, type QuizQ } from "@/lib/content";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
@@ -152,6 +152,9 @@ export function QuizPlayer() {
             </>
           )}
         </div>
+        <a href={`${base}/summary`} target="_blank" rel="noopener" className="mt-5 inline-flex items-center gap-2 text-[13.5px] font-medium text-brand hover:underline">
+          <Download size={15} aria-hidden /> Download the course cheat-sheet (PDF)
+        </a>
       </div>
     );
   }
