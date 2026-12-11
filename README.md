@@ -240,10 +240,13 @@ flowchart LR
 - Each recipient gets one `Employee` row with a random, unguessable `token`; their link is `https://<host>/t/<token>`.
 - **Email sign-in:** the home page asks only for a work email. The server computes `HMAC-SHA256(EMAIL_HASH_SECRET, lower-cased email)`, looks up `Employee.emailHash`, remembers the token in an httpOnly cookie and opens `/t/<token>`. The address is never stored or logged, and only imported employees can sign in. See [`src/lib/email-hash.ts`](src/lib/email-hash.ts).
 - Every event is stored against the token.
+- Lessons and the quiz are only recorded in order: `/api/events` refuses a lesson until the earlier ones are complete.
 - `POST /api/events` accepts only course events (`link_clicked`, `lesson_completed`, `quiz_passed`) with a short structured value: a lesson slug or a score (regex `^[a-z0-9.-]{1,40}$`). Free text can't get in, and repeats are deduped.
 - `Employee.name` is optional, for admin reference only. Learner pages never display it.
 
-Create real tokens from a CSV (`email,department,name`, name optional). Run it with the same `EMAIL_HASH_SECRET` as the live site so the emails match:
+**Add employees from the admin console:** open **Employees**, upload or paste a CSV (`email,department,name`, name optional), pick or name a campaign, and import. Those people can sign in straight away, and you can download their personal links (no emails in the file). The same page has **Check an email** for when someone can't sign in.
+
+Or run the same import from a terminal, with the same `EMAIL_HASH_SECRET` as the live site so the emails match:
 
 ```bash
 npx tsx scripts/import-employees.ts recipients.csv "Q1 KYC lure" https://training.example

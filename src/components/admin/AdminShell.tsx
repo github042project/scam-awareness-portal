@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ChevronRight, ExternalLink, LayoutDashboard, LogOut, PenLine, ShieldCheck } from "lucide-react";
+import { ChevronRight, ExternalLink, LayoutDashboard, LogOut, PenLine, ShieldCheck, Users } from "lucide-react";
 import { logout } from "@/app/admin/actions";
 import { SECTIONS } from "@/lib/content-schema";
 import { brand } from "@/config/brand";
@@ -18,11 +18,13 @@ export function AdminShell({ companyName, previewToken, children }: { companyNam
   const pathname = usePathname();
   const search = useSearchParams();
   const inEditor = pathname.startsWith("/admin/content");
+  const inEmployees = pathname.startsWith("/admin/employees");
   const section = search.get("section") ?? "general";
   const sectionLabel = SECTIONS.find((s) => s.key === section)?.label ?? "";
 
   const items: CompactNavItem[] = [
-    { key: "dashboard", label: "Dashboard", href: "/admin", icon: LayoutDashboard, active: !inEditor },
+    { key: "dashboard", label: "Dashboard", href: "/admin", icon: LayoutDashboard, active: !inEditor && !inEmployees },
+    { key: "employees", label: "Employees", href: "/admin/employees", icon: Users, active: inEmployees },
     {
       key: "content",
       label: "Content editor",
@@ -81,16 +83,16 @@ export function AdminShell({ companyName, previewToken, children }: { companyNam
           <span className="truncate font-medium" aria-current="page">{sectionLabel}</span>
         </>
       ) : (
-        <span className="font-medium" aria-current="page">Dashboard</span>
+        <span className="font-medium" aria-current="page">{inEmployees ? "Employees" : "Dashboard"}</span>
       )}
     </nav>
   );
 
   // Slide between dashboard and editor sections like windows
-  const index = inEditor ? 1 + Math.max(0, SECTIONS.findIndex((s) => s.key === section)) : 0;
+  const index = inEditor ? 2 + Math.max(0, SECTIONS.findIndex((s) => s.key === section)) : inEmployees ? 1 : 0;
   return (
     <AppShell sidebar={sidebar} topbar={topbar}>
-      <Slide index={index} id={inEditor ? "editor" : "dashboard"}>{children}</Slide>
+      <Slide index={index} id={inEditor ? "editor" : inEmployees ? "employees" : "dashboard"}>{children}</Slide>
     </AppShell>
   );
 }
