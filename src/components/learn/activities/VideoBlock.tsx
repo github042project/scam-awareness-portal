@@ -455,7 +455,7 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
             )}
           </div>
           {watched ? (
-            <div className="mt-3">
+            <div className="lms-reveal mt-3">
               <p className="text-[14.5px]">{block.check.q}</p>
               <div className="mt-3 space-y-2" role="radiogroup" aria-labelledby="qc-title">
                 {block.check.options.map((opt, n) => {

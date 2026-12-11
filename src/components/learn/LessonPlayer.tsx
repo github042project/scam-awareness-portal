@@ -1,36 +1,36 @@
 "use client";
 /**
- * LessonPlayer
- * ==========================================================================
- * Steps through one lesson, one screen at a time:
- *   block 1 → block 2 → … → takeaway
- * Each screen has a single primary button. On activity screens "Continue"
- * unlocks once the activity is complete. The screen reached is saved, so
- * leaving and coming back resumes in the same place.
+ * LessonPlayer — the LMS course player's center column.
+ *
+ * Keeps the screen-by-screen flow (one block at a time → takeaway) inside the
+ * LMS shell: breadcrumb, title, meta row, the screen content, a Back / Continue
+ * bar, and Overview | Notes | Transcript tabs. Gating is unchanged — Continue
+ * unlocks only when the screen is done (video watched, activity solved). The
+ * right Course Content panel and the resume-on-open flow live in LmsShell and
+ * the route.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Lightbulb, Lock } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, ArrowRight, Clock, Home, Layers, Lightbulb, Lock, ThumbsDown, ThumbsUp, TrendingUp } from "lucide-react";
 import type { Lesson } from "@/lib/content";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
-import { buildPath } from "@/lib/path";
-import { BlockView, BLOCK_LABELS, PASSIVE } from "./blocks";
-import { LearnShell } from "./LearnShell";
-import { PathStepper } from "./PathStepper";
-import { CourseRail, LessonOutline } from "./LessonRails";
+import { buildPath, courseFlow } from "@/lib/path";
+import { BlockView, PASSIVE } from "./blocks";
+import { LmsShell } from "./LmsShell";
+import { LessonTabs } from "./LessonTabs";
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { token, progress, ready, update, track } = useCourse();
   const content = useContent();
   const router = useRouter();
+  const params = useSearchParams();
   const base = `/t/${token}`;
   const path = buildPath(content.lessons, progress, base, { title: content.quizPage.title, summary: "" }, content.flow);
-  const me = path.steps.find((s) => s.key === lesson.slug)!;
+  const me = path.steps.find((s) => s.key === lesson.slug);
   const reviewing = progress.lessons.includes(lesson.slug);
 
-  // Hidden screens are kept in the editor but never shown to the trainee.
   const blocks = lesson.blocks.filter((b) => !b.hidden);
   const screens = blocks.length + 1; // + takeaway
   const saved = progress.lessonStep[lesson.slug] ?? 0;
@@ -38,14 +38,26 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [resumed, setResumed] = useState(false);
   const [solved, setSolved] = useState<Set<number>>(new Set());
   const topRef = useRef<HTMLDivElement>(null);
+  const qs = params.get("s");
 
-  // Resume where the learner left off (once the stored progress is loaded)
+  // Resume where the learner left off; honour an explicit ?s= from the panel.
   useEffect(() => {
-    if (ready && !resumed) {
-      setStep(reviewing ? 0 : Math.min(saved, screens - 1));
-      setResumed(true);
-    }
-  }, [ready, resumed, saved, screens, reviewing]);
+    if (!ready || resumed) return;
+    const asked = qs !== null ? Number(qs) : null;
+    const start = asked !== null && Number.isFinite(asked) ? Math.max(0, Math.min(asked, screens - 1)) : reviewing ? 0 : Math.min(saved, screens - 1);
+    setStep(start);
+    setResumed(true);
+  }, [ready, resumed, saved, screens, reviewing, qs]);
+
+  // Panel clicks change ?s= while already on this lesson → jump (only to reached screens)
+  useEffect(() => {
+    if (!resumed || qs === null) return;
+    const n = Number(qs);
+    if (!Number.isFinite(n)) return;
+    const reached = reviewing ? screens - 1 : Math.max(saved, step);
+    if (n >= 0 && n <= Math.min(reached, screens - 1)) setStep(n);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qs]);
 
   const go = (n: number) => {
     setStep(n);
@@ -53,27 +65,27 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Move keyboard / screen-reader focus to the new screen's heading
   useEffect(() => {
     if (!resumed) return;
-    const h = topRef.current?.querySelector<HTMLElement>("[data-step-heading]");
-    h?.focus({ preventScroll: true });
+    topRef.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true });
   }, [step, resumed]);
 
-  const markSolved = useCallback(() => {
-    setSolved((s) => (s.has(step) ? s : new Set(s).add(step)));
-  }, [step]);
+  const markSolved = useCallback(() => setSolved((s) => (s.has(step) ? s : new Set(s).add(step))), [step]);
 
-  if (me.status === "locked") {
+  const lessonCount = path.steps.filter((s) => s.kind === "lesson").length;
+  const firstLesson = courseFlow(content.lessons, content.flow).find((k) => k !== "quiz");
+  const overallPct = path.total ? Math.round((path.doneCount / path.total) * 100) : 0;
+
+  if (me?.status === "locked") {
     return (
-      <LearnShell back>
-        <div className="panel mx-auto max-w-md px-6 py-10 text-center">
-          <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-canvas text-ink-muted"><Lock size={18} aria-hidden /></span>
-          <h1 className="mt-4 text-[18px] font-semibold">This lesson isn&apos;t open yet</h1>
-          <p className="mt-2 text-ink-muted">Lessons open in order. Finish the one before it first.</p>
+      <LmsShell active={{ key: lesson.slug }}>
+        <div className="mx-auto max-w-3xl px-5 py-16 text-center sm:px-8">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-canvas text-ink-muted"><Lock size={20} aria-hidden /></span>
+          <h1 className="mt-4 text-[20px] font-semibold">This lesson isn&apos;t open yet</h1>
+          <p className="mt-2 text-ink-muted">Steps open in order. Finish the one before it first.</p>
           {path.next && <Link href={path.next.href} className="btn-cta mt-6">Go to {path.next.title}</Link>}
         </div>
-      </LearnShell>
+      </LmsShell>
     );
   }
 
@@ -91,56 +103,56 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   };
 
   return (
-    <LearnShell
-      back
-      label={<PathStepper active={lesson.slug} />}
-      rails={{
-        left: <LessonOutline lesson={{ ...lesson, blocks }} step={step} reached={reviewing ? screens - 1 : Math.max(saved, step)} onGo={go} />,
-        right: <CourseRail active={lesson.slug} />,
-      }}
-    >
-      <div ref={topRef} className={resumed ? "" : "opacity-0"}>
-        {/* Lesson title + step indicator */}
-        <p className="text-[14px] font-semibold">{lesson.title}</p>
-        <div className="mt-3 flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={screens} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${screens}`}>
+    <LmsShell active={{ key: lesson.slug, screen: step }}>
+      <div ref={topRef} className={`mx-auto max-w-3xl px-5 py-6 sm:px-8 sm:py-8 ${resumed ? "" : "opacity-0"}`}>
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
+          <Link href={base} className="inline-flex items-center gap-1 hover:text-ink"><Home size={13} aria-hidden /> Home</Link>
+          <span aria-hidden>›</span><span>Training</span>
+          <span aria-hidden>›</span><span className="truncate font-medium text-ink">{lesson.title}</span>
+        </nav>
+
+        {/* Title + meta */}
+        <h1 className="mt-3 text-[26px] font-semibold leading-tight tracking-tight sm:text-[28px]">{lesson.title}</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] text-ink-muted">
+          <span className="inline-flex items-center gap-1.5"><Clock size={14} aria-hidden /> {lesson.minutes} min</span>
+          <span className="inline-flex items-center gap-1.5"><Layers size={14} aria-hidden /> Lesson {me?.number ?? 1} of {lessonCount}</span>
+          <span className="inline-flex items-center gap-1.5"><TrendingUp size={14} aria-hidden /> {overallPct}% complete</span>
+        </div>
+
+        {/* Step indicator */}
+        <div className="mt-5 flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={screens} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${screens}`}>
           {Array.from({ length: screens }, (_, i) => (
-            <span
-              key={i}
-              title={i < blocks.length ? BLOCK_LABELS[blocks[i].type] : "Takeaway"}
-              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-brand" : i === step ? "bg-brand/50" : "bg-ink/[.07]"}`}
-            />
+            <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-brand" : i === step ? "bg-brand/50" : "bg-ink/[.07]"}`} />
           ))}
         </div>
         <p className="mt-2 text-[12.5px] text-ink-muted">Step {step + 1} of {screens}</p>
 
-        {/* The screen */}
-        <div key={step} className="animate-rise mt-10">
+        {/* Screen content */}
+        <div key={step} className="lms-reveal mt-7">
           {onTakeaway ? (
-            <div className="py-6 text-center">
+            <div className="rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
               <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand"><Lightbulb size={26} aria-hidden /></span>
               <p className="mt-6 text-[12px] font-medium text-ink-muted">Remember this</p>
-              <h2 data-step-heading tabIndex={-1} className="mx-auto mt-3 max-w-lg text-[20px] font-semibold leading-snug tracking-tight outline-none">
-                {lesson.takeaway}
-              </h2>
-              {nextStep && (
-                <p className="mt-6 text-[14px] text-ink-muted">
-                  Next: {nextStep.kind === "quiz" ? "the quiz" : `Lesson ${nextStep.number}, ${nextStep.title}`}
-                </p>
-              )}
+              <h2 data-step-heading tabIndex={-1} className="mx-auto mt-3 max-w-lg text-[20px] font-semibold leading-snug tracking-tight outline-none">{lesson.takeaway}</h2>
+              {nextStep && <p className="mt-6 text-[14px] text-ink-muted">Next: {nextStep.kind === "quiz" ? "the quiz" : `Lesson ${nextStep.number}, ${nextStep.title}`}</p>}
             </div>
           ) : (
-            <BlockView key={`${lesson.slug}-${step}`} block={block} onDone={markSolved} review={reviewing} />
+            <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+              <BlockView key={`${lesson.slug}-${step}`} block={block} onDone={markSolved} review={reviewing} />
+            </div>
           )}
         </div>
 
-        {/* One primary action */}
-        <div className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-6">
+        {/* Action bar */}
+        {!onTakeaway && <ActionBar token={token} slug={lesson.slug} />}
+
+        {/* Back / Continue */}
+        <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-5">
           {step > 0 ? (
-            <button type="button" className="btn-quiet" onClick={() => go(step - 1)}>
-              <ArrowLeft size={16} aria-hidden /> Back
-            </button>
+            <button type="button" className="btn-quiet" onClick={() => go(step - 1)}><ArrowLeft size={16} aria-hidden /> Previous</button>
           ) : (
-            <span />
+            <Link href={base} className="btn-quiet"><ArrowLeft size={16} aria-hidden /> Course home</Link>
           )}
           <div className="flex items-center gap-3">
             {!canContinue && (
@@ -150,7 +162,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             )}
             {onTakeaway ? (
               <button type="button" className="btn-cta group" onClick={finish}>
-                {nextStep ? (nextStep.kind === "quiz" ? "Go to the quiz" : "Next lesson") : "Back to your path"}
+                {nextStep ? (nextStep.kind === "quiz" ? "Go to the quiz" : "Next lesson") : "Back to your course"}
                 <ArrowRight size={18} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
               </button>
             ) : (
@@ -160,7 +172,39 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             )}
           </div>
         </div>
+
+        {/* Tabs */}
+        <LessonTabs
+          token={token}
+          lesson={lesson}
+          currentBlock={!onTakeaway && block?.type === "video" ? block : null}
+          welcome={lesson.slug === firstLesson ? { title: content.home.title, intro: content.home.intro } : null}
+        />
       </div>
-    </LearnShell>
+    </LmsShell>
+  );
+}
+
+/** Save-note shortcut + helpful 👍 / 👎 (local only). */
+function ActionBar({ token, slug }: { token: string; slug: string }) {
+  const [vote, setVote] = useState<"up" | "down" | null>(null);
+  useEffect(() => {
+    try { setVote((localStorage.getItem(`pa-helpful:${token}:${slug}`) as "up" | "down") || null); } catch {}
+  }, [token, slug]);
+  const cast = (v: "up" | "down") => {
+    const next = vote === v ? null : v;
+    setVote(next);
+    try { next ? localStorage.setItem(`pa-helpful:${token}:${slug}`, next) : localStorage.removeItem(`pa-helpful:${token}:${slug}`); } catch {}
+  };
+  const btn = "inline-flex h-8 w-8 items-center justify-center rounded-md border border-line text-ink-muted transition-colors hover:bg-canvas hover:text-ink";
+  return (
+    <div className="mt-4 flex items-center justify-between gap-3">
+      <a href="#lesson-notes" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-muted hover:text-ink">Save a note</a>
+      <div className="flex items-center gap-2">
+        <span className="text-[12.5px] text-ink-muted">Helpful?</span>
+        <button type="button" onClick={() => cast("up")} aria-pressed={vote === "up"} aria-label="Helpful" className={`${btn} ${vote === "up" ? "!border-brand/40 !text-brand" : ""}`}><ThumbsUp size={15} aria-hidden /></button>
+        <button type="button" onClick={() => cast("down")} aria-pressed={vote === "down"} aria-label="Not helpful" className={`${btn} ${vote === "down" ? "!border-wrong/40 !text-wrong" : ""}`}><ThumbsDown size={15} aria-hidden /></button>
+      </div>
+    </div>
   );
 }
