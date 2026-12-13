@@ -17,7 +17,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Award, CheckCircle2, Download, FileText, Hourglass, Lightbulb, Search, Timer, Users } from "lucide-react";
+import { Award, CheckCircle2, Download, FileText, Hourglass, Lightbulb, Search, ShieldCheck, Target, Timer, Users } from "lucide-react";
 import { STAGES, type DashboardData, type Stage, type UserRow } from "@/lib/stats";
 import { brand } from "@/config/brand";
 import { RAMP, bandColors, insightLines } from "@/lib/insights";
@@ -126,6 +126,76 @@ function Donut({ data, total, centerLabel }: { data: { name: string; count: numb
         ))}
       </ul>
     </div>
+  );
+}
+
+/** A single labelled meter (image-1 "Team Performance" bar style). */
+function Meter({ label, pct, right, title }: { label: string; pct: number; right: React.ReactNode; title?: string }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-[12.5px]" title={title}>
+      <span className="truncate font-medium">{label}</span>
+      <span className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+        <span className="block h-full rounded-full bg-ink transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
+      </span>
+      <span className="w-28 text-right tabular-nums">{right}</span>
+    </div>
+  );
+}
+
+/** Big overall-completion meter, like the "84%" bar in the reference. */
+function OverallBar({ rate, completed, trainees }: { rate: number; completed: number; trainees: number }) {
+  return (
+    <div className="rounded-xl border border-line bg-canvas p-3">
+      <div className="flex items-baseline justify-between">
+        <p className="text-[12px] font-medium text-ink-muted">Overall completion</p>
+        <p className="text-[18px] font-semibold tabular-nums leading-none">{rate}%</p>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+        <div className="h-full rounded-full bg-ink transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, rate))}%` }} />
+      </div>
+      <p className="mt-1.5 text-[11.5px] text-ink-muted tabular-nums">{completed} of {trainees} finished the course</p>
+    </div>
+  );
+}
+
+/** Achievement-style milestone rows (image-1 "Achievements" card), from existing data. */
+function Milestones({ data }: { data: DashboardData }) {
+  const h = data.headline;
+  const perfect = data.scoreBands.find((b) => b.band === "100%")?.count ?? 0;
+  const reported = data.funnel.find((f) => /report/i.test(f.step))?.count ?? null;
+  const rows: { icon: typeof Award; label: string; hint: string; n: number; d: number }[] = [
+    { icon: CheckCircle2, label: "Completed the course", hint: "passed the quiz", n: h.completed, d: Math.max(1, h.trainees) },
+    { icon: Award, label: "Perfect quiz score", hint: "scored 100%", n: perfect, d: Math.max(1, h.completed || 1) },
+    ...(reported !== null ? [{ icon: ShieldCheck, label: "Reported the phishing email", hint: "spotted and reported", n: reported, d: Math.max(1, h.trainees) }] : []),
+    { icon: Hourglass, label: "Still in progress", hint: "not finished yet", n: h.inProgress, d: Math.max(1, h.trainees) },
+  ];
+  return (
+    <section className="card p-4" aria-labelledby="milestones-h">
+      <h2 id="milestones-h" className="flex items-center gap-1.5 text-[14px] font-semibold">
+        <Target size={14} aria-hidden /> Milestones
+      </h2>
+      <p className="text-[12px] text-ink-muted">Key moments across everyone who started</p>
+      <ul className="mt-3 space-y-3">
+        {rows.map((r) => {
+          const pct = Math.round((r.n / r.d) * 100);
+          return (
+            <li key={r.label} className="flex items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-canvas text-ink"><r.icon size={16} aria-hidden /></span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="truncate text-[12.5px] font-medium">{r.label}</p>
+                  <p className="shrink-0 text-[12px] tabular-nums"><strong>{r.n}</strong><span className="text-ink-muted">/{r.d}</span></p>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+                  <div className="h-full rounded-full bg-ink transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
+                </div>
+                <p className="mt-0.5 text-[11px] text-ink-muted">{r.hint}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -359,52 +429,56 @@ export function Dashboard({ data }: { data: DashboardData }) {
         <Stat icon={Timer} label="Typical time to finish" value={fmtDuration(h.medianMinutes)} sub="median, start → pass" />
       </div>
 
-      <Insights data={data} />
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Where trainees are now" desc="Each person's furthest stage in the course">
+      {/* Bento row A: training status overview + milestones */}
+      <div className="grid gap-4 xl:grid-cols-3">
+        <ChartCard title="Training status overview" desc="Where everyone who started is right now" className="xl:col-span-2">
           <Donut data={stageData} total={h.trainees} centerLabel="trainees" />
+          <div className="mt-4">
+            <OverallBar rate={h.completionRate} completed={h.completed} trainees={h.trainees} />
+          </div>
         </ChartCard>
-        <ChartCard title="Quiz results" desc={`Best score per person (pass mark ${data.passMark}%)`}>
-          <Donut data={scoreData} total={h.trainees} centerLabel="trainees" />
-        </ChartCard>
+        <Milestones data={data} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Where people drop off" desc="How many trainees reached each point (% of those who started)">
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={data.funnel} layout="vertical" margin={{ left: 4, right: 64 }} barCategoryGap={10}>
-              <CartesianGrid horizontal={false} stroke={C.border} strokeDasharray="3 3" />
-              <XAxis type="number" tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
-              <YAxis type="category" dataKey="step" tick={axis} axisLine={false} tickLine={false} width={175} />
-              <Tooltip cursor={{ fill: C.canvas }} content={<Tip fmt={(r, p) => `${r.value} trainees · ${p.pct}%`} />} />
-              <Bar dataKey="count" name="Trainees" fill={C.primary} radius={[0, 4, 4, 0]} maxBarSize={16} animationDuration={900}>
-                <LabelList dataKey="pct" position="right" formatter={(v) => `${v}%`} style={{ fontSize: 11, fill: C.ink, fontWeight: 600 }} />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard title="Completion by department" desc="Share of each department's trainees who passed the quiz">
+      {/* Bento row B: department performance + quiz results */}
+      <div className="grid gap-4 xl:grid-cols-3">
+        <ChartCard title="Department performance" desc="Share of each department's trainees who passed the quiz" className="xl:col-span-2">
           {data.byDepartment.length ? (
             <ul className="space-y-2.5">
               {data.byDepartment.map((d) => (
-                <li key={d.department} className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-[12.5px]" title={`${d.completed} of ${d.trainees} completed`}>
-                  <span className="truncate font-medium">{d.department}</span>
-                  <span className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-                    <span className="block h-full rounded-full bg-brand transition-all duration-700" style={{ width: `${d.rate}%` }} />
-                  </span>
-                  <span className="w-28 text-right tabular-nums">
-                    <strong>{d.rate}%</strong> <span className="text-ink-muted">({d.completed}/{d.trainees})</span>
-                  </span>
-                </li>
+                <Meter
+                  key={d.department}
+                  label={d.department}
+                  pct={d.rate}
+                  title={`${d.completed} of ${d.trainees} completed`}
+                  right={<><strong>{d.rate}%</strong> <span className="text-ink-muted">({d.completed}/{d.trainees})</span></>}
+                />
               ))}
             </ul>
           ) : (
             <p className="py-12 text-center text-[12px] text-ink-muted">No trainees yet.</p>
           )}
         </ChartCard>
+        <ChartCard title="Quiz results" desc={`Best score per person (pass mark ${data.passMark}%)`}>
+          <Donut data={scoreData} total={h.trainees} centerLabel="trainees" />
+        </ChartCard>
       </div>
+
+      <Insights data={data} />
+
+      <ChartCard title="Where people drop off" desc="How many trainees reached each point (% of those who started)">
+        <ResponsiveContainer width="100%" height={220}>
+          <BarChart data={data.funnel} layout="vertical" margin={{ left: 4, right: 64 }} barCategoryGap={10}>
+            <CartesianGrid horizontal={false} stroke={C.border} strokeDasharray="3 3" />
+            <XAxis type="number" tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
+            <YAxis type="category" dataKey="step" tick={axis} axisLine={false} tickLine={false} width={175} />
+            <Tooltip cursor={{ fill: C.canvas }} content={<Tip fmt={(r, p) => `${r.value} trainees · ${p.pct}%`} />} />
+            <Bar dataKey="count" name="Trainees" fill={C.primary} radius={[0, 4, 4, 0]} maxBarSize={16} animationDuration={900}>
+              <LabelList dataKey="pct" position="right" formatter={(v) => `${v}%`} style={{ fontSize: 11, fill: C.ink, fontWeight: 600 }} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </ChartCard>
 
       <ChartCard title="Training over time" desc="Running total of people who started and who completed the course">
         <div className="mb-1 flex gap-4 text-[12px] text-ink-muted" aria-hidden>

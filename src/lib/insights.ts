@@ -5,10 +5,10 @@
  */
 import type { DashboardData } from "./stats";
 
-/** Ordinal red ramp (light → dark) for stages and score bands; each step ≥ 2:1 on white. */
-export const RAMP = ["#F08A8A", "#E54848", "#B30000", "#7A0000"];
-/** Neutral grey for "Not passed yet". */
-export const NEUTRAL = "#9A9AA0";
+/** Ordinal greyscale ramp (light → dark = further along); matches the site's black/white/grey palette. */
+export const RAMP = ["#B9BBC0", "#86888F", "#55575D", "#1F2024"];
+/** Faint grey for "Not passed yet" — reads as empty/incomplete. */
+export const NEUTRAL = "#DADBDF";
 
 export const stageColors = (data: DashboardData) => data.stages.map((_, i) => RAMP[i]);
 export const bandColors = (data: DashboardData) => {
