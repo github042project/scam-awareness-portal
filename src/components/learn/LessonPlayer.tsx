@@ -20,6 +20,7 @@ import { buildPath, courseFlow } from "@/lib/path";
 import { BlockView, PASSIVE } from "./blocks";
 import { LmsShell } from "./LmsShell";
 import { LessonTabs } from "./LessonTabs";
+import { LessonBanner } from "./LessonArt";
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { token, progress, ready, update, track, saveProgress } = useCourse();
@@ -130,6 +131,9 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   return (
     <LmsShell active={{ key: lesson.slug, screen: step }}>
       <div ref={topRef} className={`mx-auto max-w-3xl px-5 py-6 sm:px-8 sm:py-8 ${resumed ? "" : "opacity-0"}`}>
+        {/* Illustrated lesson banner */}
+        <LessonBanner lesson={lesson} index={Math.max(0, content.lessons.filter((l) => !l.hidden).findIndex((l) => l.slug === lesson.slug))} />
+
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
           <Link href={base} className="inline-flex items-center gap-1 hover:text-ink"><Home size={13} aria-hidden /> Home</Link>

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Award, Download, ShieldCheck } from "lucide-react";
+import { Download, ShieldCheck } from "lucide-react";
 import { LmsShell } from "@/components/learn/LmsShell";
+import { ArtAward } from "@/components/learn/LessonArt";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
 import { downloadCertificatePdf } from "@/lib/certificate-pdf";
@@ -62,8 +63,8 @@ export default function CertificatePage() {
     <LmsShell active={{ key: "quiz" }}>
       <div className="mx-auto max-w-[632px] px-5 py-10 sm:px-8">
         <div className="text-center">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-soft text-brand"><Award size={30} aria-hidden /></span>
-          <h1 className="mt-5 text-[24px] font-semibold tracking-tight">Your certificate</h1>
+          <div className="mx-auto h-28 w-48"><ArtAward className="h-full w-full" /></div>
+          <h1 className="mt-3 text-[24px] font-semibold tracking-tight">Your certificate</h1>
           <p className="mt-2 text-ink-muted">
             {loading ? "Preparing your certificate…" : cert ? `You passed with ${cert.score}%. Add your name and download the PDF.` : "We couldn't prepare a certificate just now."}
           </p>

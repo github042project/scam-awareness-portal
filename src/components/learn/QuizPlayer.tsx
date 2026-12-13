@@ -16,6 +16,7 @@ import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
 import { buildPath } from "@/lib/path";
 import { buildAttempt } from "@/lib/quiz";
+import { ArtHero } from "./LessonArt";
 import { Feedback } from "./Feedback";
 import { QuizEmail, segForKey } from "./QuizEmail";
 
@@ -121,8 +122,15 @@ export function QuizPlayer() {
     const stepsLeft = path.steps.slice(0, quizIdx).filter((s) => s.status !== "done").length;
     return (
       <div className="animate-rise mx-auto max-w-[632px]">
-        <p className="text-[13px] font-medium text-ink-muted">Final step</p>
-        <h1 className="mt-3 text-[22px] font-semibold leading-tight tracking-tight">{quizPage.title}</h1>
+        <div className="group relative mb-6 overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-canvas to-surface">
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-[42%]">
+            <ArtHero className="h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.05]" />
+          </div>
+          <div className="relative px-5 py-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">Final step</p>
+            <h1 className="mt-1 text-[22px] font-semibold leading-tight tracking-tight">{quizPage.title}</h1>
+          </div>
+        </div>
         <p className="mt-3 text-ink-muted">{quizPage.intro}</p>
         <ul className="mt-6 space-y-2 text-[14px]">
           <li className="flex gap-2"><Check size={17} aria-hidden className="mt-0.5 text-brand" /> {quiz.length} questions, about {Math.max(2, Math.round(quiz.length * 0.4))} minutes</li>
