@@ -275,6 +275,8 @@ export const contentSchema: Extract<Node, { t: "object" }> = {
         title: text("Title", { max: 60 }),
         intro: long("Intro", { max: 240 }),
         passMark: { t: "number", label: "Pass mark (%)", min: 10, max: 100 },
+        poolSize: { t: "number", label: "Questions per attempt (0 = ask all)", min: 0, max: 50 },
+        maxAttempts: { t: "number", label: "Max attempts (0 = unlimited)", min: 0, max: 20 },
       },
     },
     quizEmail: email("Quiz email (used by email-anatomy questions)"),
@@ -284,6 +286,22 @@ export const contentSchema: Extract<Node, { t: "object" }> = {
       of: question,
       make: () => ({ kind: "choice", id: uid("q"), q: "", scenario: "", withEmail: false, options: ["", "", "", ""], answer: 0, explain: "" }),
       itemTitle: (v, i) => `Q${i + 1}. ${v.q || "New question"}`,
+    },
+    assessments: {
+      t: "object", label: "Before / after tests (optional)",
+      help: "Short multiple-choice tests before and after the course, to measure how much people learned. Leave both empty to skip.",
+      fields: {
+        pre: {
+          t: "list", label: "Before-course test", max: 10, titleKey: "q", of: question,
+          make: () => ({ kind: "choice", id: uid("q"), q: "", scenario: "", withEmail: false, options: ["", "", "", ""], answer: 0, explain: "" }),
+          itemTitle: (v, i) => `Q${i + 1}. ${v.q || "New question"}`,
+        },
+        post: {
+          t: "list", label: "After-course test", max: 10, titleKey: "q", of: question,
+          make: () => ({ kind: "choice", id: uid("q"), q: "", scenario: "", withEmail: false, options: ["", "", "", ""], answer: 0, explain: "" }),
+          itemTitle: (v, i) => `Q${i + 1}. ${v.q || "New question"}`,
+        },
+      },
     },
     flow: { t: "list", label: "Course flow", of: text("Step"), make: () => "quiz", max: 20 },
     sectionLabels: {
@@ -305,7 +323,7 @@ export const SECTIONS = [
   { key: "general", label: "General", keys: ["org", "footer", "sectionLabels"], blurb: "Company name, team, report mailbox and footer." },
   { key: "home", label: "Learning path", keys: ["home"], blurb: "The headline learners see first." },
   { key: "lessons", label: "Lessons", keys: ["lessons"], blurb: "Add, reorder and edit lessons, their activities and videos." },
-  { key: "quiz", label: "Quiz", keys: ["quizPage", "quizEmail", "quiz"], blurb: "Pass mark, the quiz email and the questions." },
+  { key: "quiz", label: "Quiz", keys: ["quizPage", "quizEmail", "quiz", "assessments"], blurb: "Pass mark, the quiz email, the questions and the optional before/after tests." },
 ] as const satisfies readonly { key: string; label: string; keys: readonly (keyof CourseContent)[]; blurb: string }[];
 
 

@@ -610,9 +610,19 @@ export type CourseContent = {
     privacyNote: string;
   };
   lessons: Lesson[];
-  quizPage: { title: string; intro: string; passMark: number };
+  quizPage: {
+    title: string;
+    intro: string;
+    passMark: number;
+    /** Ask a random N of the question bank each attempt (0/absent = ask all). */
+    poolSize?: number;
+    /** Max quiz attempts (0/absent = unlimited). */
+    maxAttempts?: number;
+  };
   quizEmail: MockEmail;
   quiz: QuizQ[];
+  /** Optional short tests before and after the course, to measure learning gain. */
+  assessments?: { pre?: QuizQ[]; post?: QuizQ[] };
   footer: string;
   /** Admin-only display names for the editor's fixed sections (keys stay fixed). */
   sectionLabels?: { general?: string; home?: string; lessons?: string; quiz?: string };
@@ -641,6 +651,8 @@ export const defaultContent: CourseContent = {
     title: "Final quiz",
     intro: "Nine quick questions. You'll see the answer after each one, and you can retake it.",
     passMark: brand.course.passMark,
+    poolSize: 0, // 0 = ask every question
+    maxAttempts: 0, // 0 = unlimited retakes
   },
   quizEmail,
   quiz,

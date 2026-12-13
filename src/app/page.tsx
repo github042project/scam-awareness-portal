@@ -8,6 +8,7 @@ import { SoundToggle, UiSounds } from "@/components/learn/UiSounds";
 import { getContent } from "@/lib/content-store";
 import { db } from "@/lib/db";
 import { LEARNER_COOKIE } from "@/lib/email-hash";
+import { signToken } from "@/lib/access-token";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function SignInPage() {
   const remembered = (await cookies()).get(LEARNER_COOKIE)?.value;
   if (remembered) {
     const employee = await db.employee.findUnique({ where: { token: remembered }, select: { token: true } });
-    if (employee) redirect(`/t/${employee.token}`);
+    if (employee) redirect(`/t/${signToken(employee.token) ?? employee.token}`);
   }
 
   const { org } = await getContent();

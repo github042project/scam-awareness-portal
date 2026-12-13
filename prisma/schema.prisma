@@ -37,6 +37,10 @@ model Employee {
   campaignId String
   campaign   Campaign @relation(fields: [campaignId], references: [id])
   events     Event[]
+  lessonStates LessonState[]
+  notes      Note[]
+  attempts   QuizAttempt[]
+  certificates Certificate[]
 }
 
 model Event {
@@ -60,4 +64,58 @@ model SiteContent {
   key       String   @id
   data      Json
   updatedAt DateTime @updatedAt
+}
+
+/// Server-side resume point + time spent, per learner per lesson. Lets progress
+/// and "time on step" survive a device switch (the browser keeps a local copy too).
+model LessonState {
+  id           String   @id @default(cuid())
+  token        String
+  lessonSlug   String
+  reachedScreen Int     @default(0)
+  timeMs       Int      @default(0)
+  updatedAt    DateTime @updatedAt
+  employee     Employee @relation(fields: [token], references: [token], onDelete: Cascade)
+
+  @@unique([token, lessonSlug])
+}
+
+/// A learner's saved note for a lesson (synced across devices).
+model Note {
+  id         String   @id @default(cuid())
+  token      String
+  lessonSlug String
+  body       String
+  updatedAt  DateTime @updatedAt
+  employee   Employee @relation(fields: [token], references: [token], onDelete: Cascade)
+
+  @@unique([token, lessonSlug])
+}
+
+/// Every assessment attempt (pre-test, post-test, or the main quiz). Stored
+/// scores back the retake limit and the pre/post learning-gain measure.
+model QuizAttempt {
+  id         String   @id @default(cuid())
+  token      String
+  kind       String   @default("quiz") // "pre" | "post" | "quiz"
+  attemptNo  Int      @default(1)
+  score      Int
+  passed     Boolean  @default(false)
+  durationMs Int      @default(0)
+  createdAt  DateTime @default(now())
+  employee   Employee @relation(fields: [token], references: [token], onDelete: Cascade)
+
+  @@index([token, kind])
+}
+
+/// A completion certificate. `id` is the public verification code shown on the
+/// certificate and checkable at /verify/[id]. No personal data is stored.
+model Certificate {
+  id       String   @id
+  token    String
+  score    Int
+  issuedAt DateTime @default(now())
+  employee Employee @relation(fields: [token], references: [token], onDelete: Cascade)
+
+  @@index([token])
 }

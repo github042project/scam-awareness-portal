@@ -22,7 +22,7 @@ import { LmsShell } from "./LmsShell";
 import { LessonTabs } from "./LessonTabs";
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
-  const { token, progress, ready, update, track } = useCourse();
+  const { token, progress, ready, update, track, saveProgress } = useCourse();
   const content = useContent();
   const router = useRouter();
   const params = useSearchParams();
@@ -38,6 +38,8 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const [resumed, setResumed] = useState(false);
   const [solved, setSolved] = useState<Set<number>>(new Set());
   const topRef = useRef<HTMLDivElement>(null);
+  const stepStartedAt = useRef(Date.now());
+  const stepRef = useRef(0);
   const qs = params.get("s");
 
   // Resume where the learner left off; honour an explicit ?s= from the panel.
@@ -60,10 +62,33 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   }, [qs]);
 
   const go = (n: number) => {
+    const addMs = Math.max(0, Date.now() - stepStartedAt.current);
+    stepStartedAt.current = Date.now();
     setStep(n);
     update((p) => ({ lessonStep: { ...p.lessonStep, [lesson.slug]: Math.max(n, p.lessonStep[lesson.slug] ?? 0) } }));
+    saveProgress(lesson.slug, n, addMs);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  // Keep the latest step in a ref so the flush-on-leave effect reads it without re-subscribing.
+  useEffect(() => { stepRef.current = step; }, [step]);
+
+  // Flush time spent on the current screen when the tab is hidden or the lesson unmounts.
+  useEffect(() => {
+    const flush = () => {
+      const addMs = Math.max(0, Date.now() - stepStartedAt.current);
+      stepStartedAt.current = Date.now();
+      if (addMs > 0) saveProgress(lesson.slug, stepRef.current, addMs);
+    };
+    const onHide = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      flush();
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, [lesson.slug, saveProgress]);
 
   useEffect(() => {
     if (!resumed) return;
@@ -108,7 +133,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
           <Link href={base} className="inline-flex items-center gap-1 hover:text-ink"><Home size={13} aria-hidden /> Home</Link>
-          <span aria-hidden>›</span><span>Training</span>
+          <span aria-hidden>›</span><Link href={base} className="hover:text-ink">Training</Link>
           <span aria-hidden>›</span><span className="truncate font-medium text-ink">{lesson.title}</span>
         </nav>
 
@@ -199,8 +224,9 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   );
 }
 
-/** Save-note shortcut + helpful 👍 / 👎 (local only). */
+/** Save-note shortcut + helpful 👍 / 👎 (local UI + server analytics). */
 function ActionBar({ token, slug }: { token: string; slug: string }) {
+  const { track } = useCourse();
   const [vote, setVote] = useState<"up" | "down" | null>(null);
   useEffect(() => {
     try { setVote((localStorage.getItem(`pa-helpful:${token}:${slug}`) as "up" | "down") || null); } catch {}
@@ -209,6 +235,8 @@ function ActionBar({ token, slug }: { token: string; slug: string }) {
     const next = vote === v ? null : v;
     setVote(next);
     try { next ? localStorage.setItem(`pa-helpful:${token}:${slug}`, next) : localStorage.removeItem(`pa-helpful:${token}:${slug}`); } catch {}
+    // Record the vote for the dashboard (no-op on failure). Only when setting one.
+    if (next) void track("feedback", `${next}.${slug}`);
   };
   const btn = "inline-flex h-8 w-8 items-center justify-center rounded-md border border-line text-ink-muted transition-colors hover:bg-canvas hover:text-ink";
   return (

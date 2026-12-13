@@ -17,14 +17,29 @@ export type Progress = {
   lessonStep: Record<string, number>;
   quizBest: number | null;
   quizPassed: boolean;
+  /** Main-quiz attempts used so far (for the retake limit) */
+  quizAttempts: number;
+  /** Before/after knowledge tests (optional feature) */
+  preDone: boolean;
+  postDone: boolean;
+  preScore: number | null;
+  postScore: number | null;
 };
 
 export type ServerProgress = Pick<Progress, "lessons" | "quizPassed" | "quizBest"> & {
   /** Server has a link_clicked event for this token, i.e. the course was started */
   started: boolean;
+  /** Resume point per lesson, from the server (merged with the local copy) */
+  lessonStep?: Record<string, number>;
+  /** Quiz attempts already recorded server-side */
+  quizAttempts?: number;
+  preDone?: boolean;
+  postDone?: boolean;
+  preScore?: number | null;
+  postScore?: number | null;
 };
 
-const EMPTY: Progress = { lessons: [], lessonStep: {}, quizBest: null, quizPassed: false };
+const EMPTY: Progress = { lessons: [], lessonStep: {}, quizBest: null, quizPassed: false, quizAttempts: 0, preDone: false, postDone: false, preScore: null, postScore: null };
 
 type Ctx = {
   token: string;
@@ -33,6 +48,8 @@ type Ctx = {
   update: (patch: Partial<Progress> | ((p: Progress) => Partial<Progress>)) => void;
   /** Resolves once the server has the event (never rejects) */
   track: (type: EventType, value?: string) => Promise<void>;
+  /** Persist a lesson resume point + elapsed time to the server (never rejects) */
+  saveProgress: (lessonSlug: string, reachedScreen: number, addTimeMs?: number) => void;
 };
 
 const CourseCtx = createContext<Ctx | null>(null);
@@ -40,7 +57,17 @@ const CourseCtx = createContext<Ctx | null>(null);
 export const storageKey = (token: string) => `pa:${token}`;
 
 export function CourseProvider({ token, server, children }: { token: string; server: ServerProgress; children: React.ReactNode }) {
-  const [progress, setProgress] = useState<Progress>({ ...EMPTY, lessons: server.lessons, quizPassed: server.quizPassed, quizBest: server.quizBest });
+  const [progress, setProgress] = useState<Progress>({
+    ...EMPTY,
+    lessons: server.lessons,
+    quizPassed: server.quizPassed,
+    quizBest: server.quizBest,
+    quizAttempts: server.quizAttempts ?? 0,
+    preDone: server.preDone ?? false,
+    postDone: server.postDone ?? false,
+    preScore: server.preScore ?? null,
+    postScore: server.postScore ?? null,
+  });
   const [ready, setReady] = useState(false);
 
   // Hydrate from localStorage, merged with what the server already knows.
@@ -57,11 +84,24 @@ export function CourseProvider({ token, server, children }: { token: string; ser
     try {
       local = JSON.parse(localStorage.getItem(storageKey(token)) || "{}");
     } catch {}
+    // Merge resume points: the furthest screen wins per lesson (local vs server).
+    const localStep = local.lessonStep && typeof local.lessonStep === "object" ? local.lessonStep : {};
+    const mergedStep: Record<string, number> = { ...(server.lessonStep ?? {}) };
+    for (const [slug, n] of Object.entries(localStep)) {
+      mergedStep[slug] = Math.max(mergedStep[slug] ?? 0, Number(n) || 0);
+    }
     setProgress({
-      lessonStep: local.lessonStep && typeof local.lessonStep === "object" ? local.lessonStep : {},
+      lessonStep: mergedStep,
       quizPassed: Boolean(local.quizPassed || server.quizPassed),
       quizBest: Math.max(local.quizBest ?? -1, server.quizBest ?? -1) >= 0 ? Math.max(local.quizBest ?? 0, server.quizBest ?? 0) : null,
       lessons: Array.from(new Set([...(Array.isArray(local.lessons) ? local.lessons : []), ...server.lessons])),
+      // Server is authoritative for attempts; fall back to the local copy.
+      quizAttempts: server.quizAttempts ?? (typeof local.quizAttempts === "number" ? local.quizAttempts : 0),
+      // Before/after tests — server authoritative.
+      preDone: server.preDone ?? Boolean(local.preDone),
+      postDone: server.postDone ?? Boolean(local.postDone),
+      preScore: server.preScore ?? (typeof local.preScore === "number" ? local.preScore : null),
+      postScore: server.postScore ?? (typeof local.postScore === "number" ? local.postScore : null),
     });
     setReady(true);
   }, [token, server]);
@@ -89,7 +129,21 @@ export function CourseProvider({ token, server, children }: { token: string; ser
     [token],
   );
 
-  const value = useMemo(() => ({ token, progress, ready, update, track }), [token, progress, ready, update, track]);
+  const saveProgress = useCallback<Ctx["saveProgress"]>(
+    (lessonSlug, reachedScreen, addTimeMs = 0) => {
+      try {
+        void fetch("/api/progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, lessonSlug, reachedScreen, addTimeMs }),
+          keepalive: true,
+        }).catch(() => undefined);
+      } catch {}
+    },
+    [token],
+  );
+
+  const value = useMemo(() => ({ token, progress, ready, update, track, saveProgress }), [token, progress, ready, update, track, saveProgress]);
   return <CourseCtx.Provider value={value}>{children}</CourseCtx.Provider>;
 }
 

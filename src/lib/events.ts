@@ -8,6 +8,7 @@ export const EVENT_TYPES = [
   "lesson_completed", // value = lesson slug
   "quiz_passed", //      value = score percentage
   "phish_reported", //   employee reported the simulated email (mail plugin / GoPhish)
+  "feedback", //         value = "up.<slug>" | "down.<slug>" (lesson "Helpful?" vote)
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -17,6 +18,7 @@ export const CLIENT_EVENT_TYPES: readonly EventType[] = [
   "link_clicked",
   "lesson_completed",
   "quiz_passed",
+  "feedback",
 ];
 
 /**

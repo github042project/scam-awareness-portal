@@ -19,6 +19,11 @@ export default function CourseEntry() {
   useEffect(() => {
     if (!ready) return;
     const base = `/t/${token}`;
+    // Optional before-course test comes first, once, if the admin configured one.
+    if ((content.assessments?.pre?.length ?? 0) > 0 && !progress.preDone) {
+      router.replace(`${base}/test/pre`);
+      return;
+    }
     const path = buildPath(content.lessons, progress, base, { title: content.quizPage.title, summary: "" }, content.flow);
     router.replace(path.next?.href ?? path.steps[0]?.href ?? base);
   }, [ready, token, progress, content, router]);

@@ -8,13 +8,14 @@
  * "select 3 red flags", "where does this link really go?"), mixed with
  * short multiple-choice and scenario questions. Retakes are unlimited.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Download, RotateCcw, Trophy } from "lucide-react";
+import { ArrowRight, Check, Download, Lock, RotateCcw, Trophy } from "lucide-react";
 import { EMAIL_PARTS, type EmailPart, type QuizQ } from "@/lib/content";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
 import { buildPath } from "@/lib/path";
+import { buildAttempt } from "@/lib/quiz";
 import { Feedback } from "./Feedback";
 import { QuizEmail, segForKey } from "./QuizEmail";
 
@@ -25,15 +26,27 @@ export function QuizPlayer() {
   const content = useContent();
   const { quizEmail: email, quizPage } = content;
   // Hidden questions / lessons are kept in the editor but never shown to trainees.
-  const quiz = content.quiz.filter((q) => !q.hidden);
   const lessons = content.lessons.filter((l) => !l.hidden);
   const base = `/t/${token}`;
+
+  const poolSize = quizPage.poolSize && quizPage.poolSize > 0 ? quizPage.poolSize : 0;
+  const maxAttempts = quizPage.maxAttempts ?? 0;
 
   const [stage, setStage] = useState<"intro" | "question" | "result">("intro");
   const [i, setI] = useState(0);
   const [draft, setDraft] = useState<Answer>({});
   const [submitted, setSubmitted] = useState(false);
   const [results, setResults] = useState<boolean[]>([]);
+  // Each attempt draws a fresh random set from the bank; bump the seed to redraw.
+  const [attemptSeed, setAttemptSeed] = useState(0);
+  const startedAt = useRef(0);
+  const quiz = useMemo(
+    () => buildAttempt(content.quiz.filter((qq) => !qq.hidden), poolSize),
+    [content.quiz, poolSize, attemptSeed],
+  );
+
+  const attemptsUsed = progress.quizAttempts;
+  const exhausted = maxAttempts > 0 && attemptsUsed >= maxAttempts && !progress.quizPassed;
 
   const q = quiz[i];
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -70,17 +83,34 @@ export function QuizPlayer() {
     }
     const score = Math.round((results.filter(Boolean).length / quiz.length) * 100);
     const passed = score >= quizPage.passMark;
-    update((p) => ({ quizBest: Math.max(p.quizBest ?? 0, score), quizPassed: p.quizPassed || passed }));
+    update((p) => ({ quizBest: Math.max(p.quizBest ?? 0, score), quizPassed: p.quizPassed || passed, quizAttempts: p.quizAttempts + 1 }));
     if (passed) track("quiz_passed", String(score));
+    // Store the full attempt (score, pass/fail, time) for reporting + the retake limit.
+    try {
+      void fetch("/api/quiz-attempt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, kind: "quiz", score, passed, durationMs: startedAt.current ? Date.now() - startedAt.current : 0 }),
+        keepalive: true,
+      }).catch(() => undefined);
+    } catch {}
     setStage("result");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const begin = () => {
+    startedAt.current = Date.now();
+    setStage("question");
+  };
+
   const restart = () => {
+    if (exhausted) return;
     setI(0);
     setDraft({});
     setSubmitted(false);
     setResults([]);
+    setAttemptSeed((s) => s + 1); // redraw a fresh random set
+    startedAt.current = Date.now();
     setStage("question");
   };
 
@@ -97,6 +127,7 @@ export function QuizPlayer() {
         <ul className="mt-6 space-y-2 text-[14px]">
           <li className="flex gap-2"><Check size={17} aria-hidden className="mt-0.5 text-brand" /> {quiz.length} questions, about {Math.max(2, Math.round(quiz.length * 0.4))} minutes</li>
           <li className="flex gap-2"><Check size={17} aria-hidden className="mt-0.5 text-brand" /> Score {quizPage.passMark}% or more to pass</li>
+          {maxAttempts > 0 && <li className="flex gap-2"><Check size={17} aria-hidden className="mt-0.5 text-brand" /> Up to {maxAttempts} attempt{maxAttempts > 1 ? "s" : ""} ({Math.max(0, maxAttempts - attemptsUsed)} left)</li>}
           <li className="flex gap-2"><Check size={17} aria-hidden className="mt-0.5 text-brand" /> Some questions use a practice email</li>
         </ul>
         {stepsLeft > 0 && (
@@ -107,9 +138,17 @@ export function QuizPlayer() {
             </Feedback>
           </div>
         )}
-        <button type="button" className="btn-cta group mt-8 w-full sm:w-auto" disabled={stepsLeft > 0} onClick={() => setStage("question")}>
-          Start the quiz <ArrowRight size={18} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
-        </button>
+        {exhausted ? (
+          <div className="mt-6">
+            <Feedback tone="info" title="No attempts left">
+              You&apos;ve used all {maxAttempts} attempts without passing. Please contact {content.org.securityTeam} to reopen the quiz.
+            </Feedback>
+          </div>
+        ) : (
+          <button type="button" className="btn-cta group mt-8 w-full sm:w-auto" disabled={stepsLeft > 0} onClick={begin}>
+            Start the quiz <ArrowRight size={18} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+          </button>
+        )}
       </div>
     );
   }
@@ -142,9 +181,25 @@ export function QuizPlayer() {
           </ul>
         </div>
 
+        {!passed && exhausted && (
+          <div className="mx-auto mt-6 max-w-md">
+            <Feedback tone="info" title="No attempts left">
+              You&apos;ve used all {maxAttempts} attempts. Please contact {content.org.securityTeam} to reopen the quiz.
+            </Feedback>
+          </div>
+        )}
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           {passed ? (
-            <Link href={base} className="btn-cta">Back to your path</Link>
+            (content.assessments?.post?.length ?? 0) > 0 && !progress.postDone ? (
+              <Link href={`${base}/test/post`} className="btn-cta">Take the quick after-test</Link>
+            ) : (
+              <>
+                <Link href={`${base}/certificate`} className="btn-cta">Get your certificate</Link>
+                <Link href={base} className="btn-quiet">Back to your path</Link>
+              </>
+            )
+          ) : exhausted ? (
+            <Link href={base} className="btn-cta"><Lock size={16} aria-hidden /> Review the lessons</Link>
           ) : (
             <>
               <button type="button" className="btn-cta" onClick={restart}><RotateCcw size={17} aria-hidden /> Try again</button>

@@ -14,6 +14,7 @@ import { db } from "@/lib/db";
 import { getContent } from "@/lib/content-store";
 import { courseFlow } from "@/lib/path";
 import { CLIENT_EVENT_TYPES, DEDUPED_TYPES, isEventType } from "@/lib/events";
+import { resolveToken } from "@/lib/resolve-token";
 
 const VALUE_RE = /^[a-z0-9.-]{1,40}$/i; // lesson slugs, quiz score "90"
 
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   }
   const { token, type, value } = (body ?? {}) as Record<string, unknown>;
 
-  if (typeof token !== "string" || token.length > 64) return NextResponse.json({ error: "bad token" }, { status: 400 });
+  if (typeof token !== "string" || token.length > 400) return NextResponse.json({ error: "bad token" }, { status: 400 });
   if (!isEventType(type) || !CLIENT_EVENT_TYPES.includes(type)) return NextResponse.json({ error: "bad type" }, { status: 400 });
   if (value !== undefined && (typeof value !== "string" || !VALUE_RE.test(value))) {
     return NextResponse.json({ error: "bad value" }, { status: 400 });
@@ -35,17 +36,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "bad score" }, { status: 400 });
   }
 
-  const employee = await db.employee.findUnique({ where: { token }, select: { token: true } });
-  if (!employee) return NextResponse.json({ error: "unknown token" }, { status: 404 });
+  // Signed+expiring or legacy bare token → the real employee token rows are keyed by.
+  const realToken = await resolveToken(token);
+  if (!realToken) return NextResponse.json({ error: "unknown token" }, { status: 404 });
 
   if (type === "lesson_completed" || type === "quiz_passed") {
     const content = await getContent();
     // The trainee's step order (visible lessons + the quiz, quiz placeable anywhere)
     const steps = courseFlow(content.lessons, content.flow);
     const done = new Set(
-      (await db.event.findMany({ where: { token, type: "lesson_completed" }, select: { value: true } })).map((e) => e.value),
+      (await db.event.findMany({ where: { token: realToken, type: "lesson_completed" }, select: { value: true } })).map((e) => e.value),
     );
-    const quizPassed = (await db.event.count({ where: { token, type: "quiz_passed" } })) > 0;
+    const quizPassed = (await db.event.count({ where: { token: realToken, type: "quiz_passed" } })) > 0;
     const key = type === "lesson_completed" ? (value as string) : "quiz";
     const pos = steps.indexOf(key);
     if (pos < 0) return NextResponse.json({ error: "unknown lesson" }, { status: 400 });
@@ -56,12 +58,12 @@ export async function POST(req: Request) {
 
   if (DEDUPED_TYPES.includes(type)) {
     const dupe = await db.event.findFirst({
-      where: { token, type, ...(type === "lesson_completed" ? { value: value as string } : {}) },
+      where: { token: realToken, type, ...(type === "lesson_completed" ? { value: value as string } : {}) },
       select: { id: true },
     });
     if (dupe) return NextResponse.json({ ok: true, deduped: true });
   }
 
-  await db.event.create({ data: { token, type, value: (value as string | undefined) ?? null } });
+  await db.event.create({ data: { token: realToken, type, value: (value as string | undefined) ?? null } });
   return NextResponse.json({ ok: true });
 }

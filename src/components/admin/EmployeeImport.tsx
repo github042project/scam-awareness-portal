@@ -15,7 +15,7 @@ const SAMPLE = "email,department,name\naarav.sharma@company.example,Network Ops,
 
 function downloadLinks(state: Extract<ImportState, { ok: true }>) {
   const esc = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  const rows = state.result.links.map((l) => [l.department, l.name, `${location.origin}/t/${l.token}`].map(esc).join(","));
+  const rows = state.result.links.map((l) => [l.department, l.name, `${location.origin}/t/${l.link}`].map(esc).join(","));
   const blob = new Blob([["department,name,link", ...rows].join("\n")], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

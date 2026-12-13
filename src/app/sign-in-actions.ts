@@ -18,6 +18,7 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { signToken } from "@/lib/access-token";
 import { emailHash, looksLikeEmail, LEARNER_COOKIE } from "@/lib/email-hash";
 import { mailDomainExists } from "@/lib/email-domain";
 
@@ -61,7 +62,7 @@ export async function signIn(_prev: string | null, form: FormData): Promise<stri
     path: "/",
     maxAge: 60 * 60 * 24 * 60, // 60 days
   });
-  redirect(`/t/${employee.token}`);
+  redirect(`/t/${signToken(employee.token) ?? employee.token}`);
 }
 
 export async function signOut() {

@@ -13,17 +13,24 @@
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { emailHash, looksLikeEmail } from "./email-hash";
+import { signToken } from "./access-token";
 
 export type ImportRow = { line: number; email: string; department: string; name: string };
 export type ImportResult = {
   added: number;
   updated: number;
   skipped: { line: number; reason: string }[];
-  /** For the downloadable links file. No emails. */
-  links: { department: string; name: string; token: string }[];
+  /**
+   * For the downloadable links file. No emails.
+   * `link` is the value to put after /t/ — a signed, expiring token when
+   * TOKEN_SECRET is set, otherwise the bare token (back-compatible).
+   */
+  links: { department: string; name: string; token: string; link: string }[];
 };
 
 export const MAX_ROWS = 5000;
+/** How long an issued training link stays valid. */
+const LINK_TTL_DAYS = Number(process.env.TOKEN_TTL_DAYS) || 30;
 const newToken = () => randomBytes(9).toString("base64url"); // 12 url-safe chars, unguessable
 
 /** A tiny CSV reader: commas, optional "quoted, fields", header row skipped. */
@@ -81,7 +88,7 @@ export async function importEmployees(
     } else {
       create.push({ token, emailHash: h, department: r.department, name: r.name || null, campaignId });
     }
-    links.push({ department: r.department, name: r.name, token });
+    links.push({ department: r.department, name: r.name, token, link: signToken(token, LINK_TTL_DAYS) ?? token });
   }
 
   for (let i = 0; i < create.length; i += 1000) await db.employee.createMany({ data: create.slice(i, i + 1000) });

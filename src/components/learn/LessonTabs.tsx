@@ -82,20 +82,41 @@ function Notes({ token, slug }: { token: string; slug: string }) {
   const [saved, setSaved] = useState(true);
   const first = useRef(true);
 
+  // Seed from the local copy immediately, then let the server copy (which
+  // follows the learner across devices) win if it has one.
   useEffect(() => {
-    try { setText(localStorage.getItem(key) || ""); } catch {}
     first.current = true;
-  }, [key]);
+    try { setText(localStorage.getItem(key) || ""); } catch {}
+    let live = true;
+    fetch(`/api/notes?token=${encodeURIComponent(token)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const serverBody = d?.notes?.[slug];
+        if (live && typeof serverBody === "string" && serverBody) {
+          first.current = true; // don't treat the server seed as an edit
+          setText(serverBody);
+          try { localStorage.setItem(key, serverBody); } catch {}
+        }
+      })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [key, token, slug]);
 
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     setSaved(false);
     const t = setTimeout(() => {
       try { localStorage.setItem(key, text); } catch {}
+      void fetch("/api/notes", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, lessonSlug: slug, body: text }),
+        keepalive: true,
+      }).catch(() => undefined);
       setSaved(true);
-    }, 500);
+    }, 600);
     return () => clearTimeout(t);
-  }, [text, key]);
+  }, [text, key, token, slug]);
 
   return (
     <div>
@@ -107,7 +128,7 @@ function Notes({ token, slug }: { token: string; slug: string }) {
         placeholder="Write anything you want to remember from this lesson…"
         className="field min-h-[140px] resize-y"
       />
-      <p className="mt-1.5 text-[12px] text-ink-muted">{saved ? "Saved on this device." : "Saving…"}</p>
+      <p className="mt-1.5 text-[12px] text-ink-muted">{saved ? "Saved — synced to your account." : "Saving…"}</p>
     </div>
   );
 }

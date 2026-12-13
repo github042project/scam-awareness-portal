@@ -7,6 +7,7 @@
     "build": "next build",
     "build:deploy": "prisma migrate deploy && tsx prisma/seed.ts --if-empty && next build",
     "start": "next start",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
@@ -40,7 +41,8 @@
     "prisma": "^6.19.3",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
   },
   "allowScripts": {
     "@prisma/client@6.19.3": true,
