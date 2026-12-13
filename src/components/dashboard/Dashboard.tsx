@@ -158,22 +158,47 @@ const stageStyle: Record<Stage, string> = {
   Completed: "border-correct/20 bg-correct-soft text-correct",
 };
 
+const csvEsc = (v: unknown) => {
+  const s = v === null || v === undefined ? "" : String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+
 function toCsv(rows: UserRow[]) {
   const head = ["name", "token", "department", "stage", "progress_pct", "lessons_completed", "quiz_score", "started_at", "completed_at"];
-  const esc = (v: unknown) => {
-    const s = v === null || v === undefined ? "" : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   return [
     head.join(","),
-    ...rows.map((r) => [r.name, r.token, r.department, r.stage, r.progress, r.lessons, r.score, r.startedAt, r.completedAt].map(esc).join(",")),
+    ...rows.map((r) => [r.name, r.token, r.department, r.stage, r.progress, r.lessons, r.score, r.startedAt, r.completedAt].map(csvEsc).join(",")),
   ].join("\n");
+}
+
+/** Reminder list: incomplete learners, with a training link to re-send. */
+function toReminderCsv(rows: UserRow[]) {
+  const origin = typeof location !== "undefined" ? location.origin : "";
+  const head = ["department", "name", "token", "training_link", "days_since_start", "stage"];
+  return [
+    head.join(","),
+    ...rows
+      .filter((r) => r.score === null)
+      .map((r) => [r.department, r.name, r.token, `${origin}/t/${r.token}`, daysSince(r.startedAt), r.stage].map(csvEsc).join(",")),
+  ].join("\n");
+}
+
+function download(name: string, text: string) {
+  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function TraineeTable({ users, lessonsTotal }: { users: UserRow[]; lessonsTotal: number }) {
   const [q, setQ] = useState("");
   const [dept, setDept] = useState("");
   const [stage, setStage] = useState("");
+  const [overdue, setOverdue] = useState(0); // 0 = off, else "started N+ days ago and not completed"
   const depts = useMemo(() => [...new Set(users.map((u) => u.department))].sort(), [users]);
 
   const needle = q.trim().toLowerCase();
@@ -181,17 +206,14 @@ function TraineeTable({ users, lessonsTotal }: { users: UserRow[]; lessonsTotal:
     (u) =>
       (!needle || u.token.toLowerCase().includes(needle) || (u.name ?? "").toLowerCase().includes(needle)) &&
       (!dept || u.department === dept) &&
-      (!stage || u.stage === stage),
+      (!stage || u.stage === stage) &&
+      (!overdue || (u.score === null && daysSince(u.startedAt) >= overdue)),
   );
 
-  const exportCsv = () => {
-    const blob = new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `training-results-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
+  const today = new Date().toISOString().slice(0, 10);
+  const exportCsv = () => download(`training-results-${today}.csv`, toCsv(rows));
+  const exportReminders = () => download(`reminders-${today}.csv`, toReminderCsv(rows));
+  const incomplete = rows.filter((u) => u.score === null).length;
 
   return (
     <section className="card overflow-hidden" aria-labelledby="users-h">
@@ -214,8 +236,17 @@ function TraineeTable({ users, lessonsTotal }: { users: UserRow[]; lessonsTotal:
           <option value="">All stages</option>
           {STAGES.map((s) => <option key={s}>{s}</option>)}
         </select>
+        <select value={overdue} onChange={(e) => setOverdue(Number(e.target.value))} aria-label="Overdue" className="field w-auto" title="Started this long ago and not yet completed">
+          <option value={0}>Any time</option>
+          <option value={7}>Overdue 7+ days</option>
+          <option value={14}>Overdue 14+ days</option>
+          <option value={30}>Overdue 30+ days</option>
+        </select>
         <button onClick={exportCsv} className="btn-ghost">
           <Download aria-hidden /> Export CSV
+        </button>
+        <button onClick={exportReminders} className="btn-ghost" disabled={!incomplete} title="CSV of not-yet-completed trainees and their training links, to send a reminder">
+          <Download aria-hidden /> Reminder list{incomplete ? ` (${incomplete})` : ""}
         </button>
       </div>
 
