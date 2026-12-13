@@ -17,6 +17,7 @@ import { PageHeader } from "../shell/PageHeader";
 import { Slide } from "../shell/Slide";
 import { FieldEditor } from "./FieldEditor";
 import { CourseFlowEditor } from "./CourseFlowEditor";
+import { CoursePreviewCard } from "./CoursePreviewCard";
 
 const PREVIEW_COOKIE = "pa_preview";
 type SaveState = "saved" | "saving" | "unsaved" | "error";
@@ -187,27 +188,41 @@ export function ContentEditor({
         <p role="status" className={`mt-3 text-[12.5px] font-medium ${message.ok ? "text-correct" : "text-wrong"}`}>{message.text}</p>
       )}
 
-      <Slide index={index} id={section} className="mt-4 space-y-3">
-        {meta.keys.map((k) => {
-          // The Lessons section is the Course-flow editor (lessons + quiz, reorderable together)
-          if (k === "lessons") {
+      <Slide index={index} id={section} className="mt-4">
+        {(() => {
+          const sectionCards = meta.keys.map((k) => {
+            // The Lessons section is the Course-flow editor (lessons + quiz, reorderable together)
+            if (k === "lessons") {
+              return (
+                <section key={k} className="card p-4">
+                  <CourseFlowEditor content={content} onChange={setContent} quizHref="/admin/content?section=quiz" />
+                </section>
+              );
+            }
+            const node = contentSchema.fields[k];
+            const title = node.t === "object" && node.label ? node.label : null;
             return (
               <section key={k} className="card p-4">
-                <CourseFlowEditor content={content} onChange={setContent} quizHref="/admin/content?section=quiz" />
+                {title && <h2 className="mb-3 border-b border-line pb-2 text-[14px] font-semibold">{title}</h2>}
+                <FieldEditor node={node} value={content[k]} label="" onChange={(v) => setContent((c) => ({ ...c, [k]: v }))} />
               </section>
             );
-          }
-          const node = contentSchema.fields[k];
-          const title = node.t === "object" && node.label ? node.label : null;
-          return (
-            <section key={k} className="card p-4">
-              {title && <h2 className="mb-3 border-b border-line pb-2 text-[14px] font-semibold">{title}</h2>}
-              <FieldEditor node={node} value={content[k]} label="" onChange={(v) => setContent((c) => ({ ...c, [k]: v }))} />
-            </section>
+          });
+          const form = <div className="space-y-3">{sectionCards}</div>;
+          // General section → two-pane: live course-card preview beside the fields (image-2 layout)
+          return section === "general" ? (
+            <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+              <div className="lg:sticky lg:top-4 self-start">
+                <CoursePreviewCard content={content} />
+              </div>
+              {form}
+            </div>
+          ) : (
+            form
           );
-        })}
+        })()}
 
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2 pt-4">
           <button type="button" className="btn-ghost" onClick={resetSection}>
             <RotateCcw aria-hidden /> Restore this section&apos;s defaults
           </button>
