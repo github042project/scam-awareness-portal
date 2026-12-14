@@ -9,14 +9,19 @@ import Link from "next/link";
 import { CircleHelp, Home, PanelRightOpen, User, X } from "lucide-react";
 import { useContent } from "@/lib/content-context";
 import { useCourse } from "@/lib/progress";
+import { buildPath } from "@/lib/path";
 import { SoundToggle, UiSounds } from "./UiSounds";
 import { CourseContentPanel } from "./CourseContentPanel";
 import { CourseAssistant } from "./CourseAssistant";
 
 export function LmsShell({ children, active }: { children: React.ReactNode; active: { key: string; screen?: number } }) {
   const content = useContent();
-  const { token, track } = useCourse();
+  const { token, track, progress } = useCourse();
   const base = `/t/${token}`;
+  // The very first step of the course (Lesson 1, first screen) — where the logo
+  // and Home icon jump to, so they always return the learner to the beginning
+  // (the bare /t/<token> entry instead resumes to the furthest unfinished step).
+  const firstHref = buildPath(content.lessons, progress, base, { title: content.quizPage.title, summary: "" }, content.flow).steps[0]?.href ?? base;
   const [panelOpen, setPanelOpen] = useState(true);
   const [drawer, setDrawer] = useState(false);
 
@@ -38,8 +43,8 @@ export function LmsShell({ children, active }: { children: React.ReactNode; acti
       <div className="flex min-h-screen">
         {/* Icon rail */}
         <nav aria-label="Course navigation" className="sticky top-0 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-3 md:flex">
-          <Link href={base} aria-label="Course home" className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-brand text-[15px] font-bold text-white">{initial}</Link>
-          <RailIcon href={base} label="Course home" Icon={Home} />
+          <Link href={firstHref} aria-label="Back to the start" title="Back to the start" className="mb-2 grid h-9 w-9 place-items-center rounded-xl bg-brand text-[15px] font-bold text-white">{initial}</Link>
+          <RailIcon href={firstHref} label="Back to the start (first page)" Icon={Home} />
           <RailIcon label="Show or hide course content" Icon={PanelRightOpen} onClick={() => { setPanelOpen((o) => !o); setDrawer((d) => !d); }} />
           <RailIcon label="Ask the Learning Assistant" Icon={CircleHelp} onClick={() => window.dispatchEvent(new Event("pa:open-assistant"))} />
           <div className="mt-auto flex flex-col items-center gap-2">
