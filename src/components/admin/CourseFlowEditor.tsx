@@ -8,7 +8,7 @@
  * Right = ONE page for whatever is selected: a single screen's editor, a
  *         lesson's details, or a note for the quiz. No cards open inside cards.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ClipboardCheck, Copy, Eye, EyeOff, FileText, Plus, Trash2 } from "lucide-react";
 import type { CourseContent, Lesson } from "@/lib/content";
@@ -31,6 +31,19 @@ const moveArr = <T,>(a: T[], from: number, to: number) => {
 };
 const screenName = (b: any) => blockUnion.variants[b?.type]?.label ?? "Screen";
 
+/** True on large screens, where the two panes sit side by side (and resize). */
+function useIsWide() {
+  const [wide, setWide] = useState(true);
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setWide(m.matches);
+    sync();
+    m.addEventListener("change", sync);
+    return () => m.removeEventListener("change", sync);
+  }, []);
+  return wide;
+}
+
 type Sel = { kind: "lesson"; slug: string } | { kind: "screen"; slug: string; i: number } | { kind: "quiz" };
 
 export function CourseFlowEditor({ content, onChange, quizHref }: { content: CourseContent; onChange: (c: CourseContent) => void; quizHref: string }) {
@@ -39,6 +52,27 @@ export function CourseFlowEditor({ content, onChange, quizHref }: { content: Cou
   const [sel, setSel] = useState<Sel>(() => (lessons[0] ? { kind: "lesson", slug: lessons[0].slug } : { kind: "quiz" }));
   const [pending, setPending] = useState<{ lesson: Lesson; lessonIndex: number; flowIndex: number; title: string } | null>(null);
   const [picking, setPicking] = useState(false);
+
+  // Resizable split: drag the divider to grow the outline and shrink the detail.
+  const wide = useIsWide();
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [leftW, setLeftW] = useState(300);
+  const startDrag = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const rect = rowRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const onMove = (ev: PointerEvent) => setLeftW(Math.max(220, Math.min(rect.width - 320, ev.clientX - rect.left)));
+    const onUp = () => {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+    };
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+  };
 
   // Flow keys = every lesson (hidden included) + the quiz, in flow order.
   const slugs = lessons.map((l) => l.slug);
@@ -263,9 +297,19 @@ export function CourseFlowEditor({ content, onChange, quizHref }: { content: Cou
         <span className="text-[11px] text-ink-muted">Pick a lesson or screen on the left, edit it on the right</span>
       </div>
 
-      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
-        {outline}
-        <div className="min-w-0">{page}</div>
+      <div ref={rowRef} className="mt-3 flex flex-col gap-4 lg:flex-row lg:gap-0">
+        <div style={wide ? { width: leftW } : undefined} className="lg:shrink-0">{outline}</div>
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize panels"
+          onPointerDown={startDrag}
+          className="group hidden shrink-0 cursor-col-resize items-stretch justify-center px-1.5 lg:flex"
+          title="Drag to resize"
+        >
+          <span className="w-px bg-line transition-colors group-hover:w-0.5 group-hover:bg-brand/50" />
+        </div>
+        <div className="min-w-0 flex-1">{page}</div>
       </div>
 
       {pending && <UndoToast message={`Deleted “${String(pending.title).slice(0, 40)}”.`} onUndo={undo} onDismiss={() => setPending(null)} />}
