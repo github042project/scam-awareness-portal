@@ -18,7 +18,7 @@ export function ReadCards({ block, onDone }: BlockProps<Extract<Block, { type: "
             </span>
             <div>
               <p className="font-semibold">{c.title}</p>
-              <p className="mt-0.5 text-ink-muted"><RichText value={c.text} /></p>
+              <RichText value={c.text} className="mt-0.5 text-ink-muted" />
             </div>
           </li>
         ))}

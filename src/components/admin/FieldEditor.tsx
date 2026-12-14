@@ -6,7 +6,7 @@
  * "union" blocks (lesson content blocks).
  */
 import { useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Bold, ChevronDown, EyeOff, ImageIcon, Italic, Link2, Plus, Trash2, Underline, Upload, Video } from "lucide-react";
+import { ArrowDown, ArrowUp, Bold, ChevronDown, EyeOff, Heading, ImageIcon, Italic, Link2, List, ListOrdered, Plus, Quote, Trash2, Underline, Upload, Video } from "lucide-react";
 import { sanitize, type Node } from "@/lib/content-schema";
 import { SortableItem, SortableList } from "./SortableList";
 import { CardMenu } from "./CardMenu";
@@ -124,6 +124,20 @@ function TextField({ node, value, onChange }: { node: Extract<Node, { t: "text" 
       el?.setSelectionRange(start + before.length, start + before.length + inner.length);
     });
   };
+  // Add a line-level marker (heading, quote, list) at the start of the current line.
+  const prefixLine = (prefix: string) => {
+    const el = ta.current;
+    const pos = el?.selectionStart ?? value.length;
+    const lineStart = value.lastIndexOf("\n", pos - 1) + 1;
+    const already = value.slice(lineStart).startsWith(prefix);
+    const next = already ? value : value.slice(0, lineStart) + prefix + value.slice(lineStart);
+    const shift = already ? 0 : prefix.length;
+    onChange(next);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(pos + shift, pos + shift);
+    });
+  };
 
   return (
     <div>
@@ -131,12 +145,18 @@ function TextField({ node, value, onChange }: { node: Extract<Node, { t: "text" 
       {node.multiline ? (
         <div className="mt-1 overflow-hidden rounded-lg border border-line bg-surface focus-within:border-brand">
           {rich && (
-            <div className="flex items-center gap-0.5 border-b border-line bg-canvas/50 px-1.5 py-1" role="toolbar" aria-label="Text formatting">
-              <FmtBtn label="Bold" onClick={() => wrap("**", "**")}><Bold size={14} /></FmtBtn>
-              <FmtBtn label="Italic" onClick={() => wrap("*", "*")}><Italic size={14} /></FmtBtn>
-              <FmtBtn label="Underline" onClick={() => wrap("__", "__")}><Underline size={14} /></FmtBtn>
-              <FmtBtn label="Add link" onClick={() => wrap("[", "](https://)", "link text")}><Link2 size={14} /></FmtBtn>
-              <span className="ml-auto pr-1 text-[10.5px] text-ink-muted">Select text, then format</span>
+            <div className="flex flex-wrap items-center gap-0.5 border-b border-line bg-canvas/50 px-1.5 py-1" role="toolbar" aria-label="Text formatting">
+              <FmtBtn label="Bold" onClick={() => wrap("**", "**")}><Bold size={15} /></FmtBtn>
+              <FmtBtn label="Italic" onClick={() => wrap("*", "*")}><Italic size={15} /></FmtBtn>
+              <FmtBtn label="Underline" onClick={() => wrap("__", "__")}><Underline size={15} /></FmtBtn>
+              <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
+              <FmtBtn label="Heading" onClick={() => prefixLine("# ")}><Heading size={15} /></FmtBtn>
+              <FmtBtn label="Quote" onClick={() => prefixLine("> ")}><Quote size={15} /></FmtBtn>
+              <FmtBtn label="Bulleted list" onClick={() => prefixLine("- ")}><List size={15} /></FmtBtn>
+              <FmtBtn label="Numbered list" onClick={() => prefixLine("1. ")}><ListOrdered size={15} /></FmtBtn>
+              <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
+              <FmtBtn label="Add link" onClick={() => wrap("[", "](https://)", "link text")}><Link2 size={15} /></FmtBtn>
+              <span className="ml-auto hidden pr-1 text-[10.5px] text-ink-muted sm:inline">Select text, then format</span>
             </div>
           )}
           <textarea
@@ -456,7 +476,10 @@ function TextList({ node, value, onChange }: { node: Extract<Node, { t: "list" }
 
 /** A list of objects: Google-Forms-style reorderable cards. */
 function ListField({ node, value, onChange }: { node: Extract<Node, { t: "list" }>; value: any[]; onChange: (v: any[]) => void }) {
-  const [open, setOpen] = useState<number | null>(null);
+  // When items carry a rich-text field (e.g. reading cards), open the first one
+  // so the formatting toolbar is visible right away.
+  const hasRich = node.of.t === "object" && Object.values((node.of as any).fields).some((f: any) => f?.t === "text" && f.rich);
+  const [open, setOpen] = useState<number | null>(hasRich && value.length ? 0 : null);
   const [pending, setPending] = useState<{ item: any; index: number; title: string } | null>(null);
   const [picking, setPicking] = useState(false);
   const isNested = node.of.t === "list";
