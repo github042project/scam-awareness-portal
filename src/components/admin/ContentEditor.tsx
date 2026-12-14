@@ -208,7 +208,7 @@ export function ContentEditor({
               </section>
             );
           });
-          const form = <div className="space-y-3">{sectionCards}</div>;
+          const form = <div className="editor-form space-y-5">{sectionCards}</div>;
           // General section → two-pane: live course-card preview beside the fields (image-2 layout)
           return section === "general" ? (
             <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
