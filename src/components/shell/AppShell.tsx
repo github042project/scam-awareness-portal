@@ -23,10 +23,11 @@ function useIsDesktop() {
   return desktop;
 }
 
-export function AppShell({ sidebar, topbar, footer, children }: {
+export function AppShell({ sidebar, topbar, footer, className, children }: {
   sidebar: React.ReactNode;
   topbar: React.ReactNode;
   footer?: React.ReactNode;
+  className?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,7 +46,7 @@ export function AppShell({ sidebar, topbar, footer, children }: {
 
   const hidden = !desktop && !open;
   return (
-    <div className="compact min-h-screen lg:pl-60">
+    <div className={`compact min-h-screen lg:pl-60 ${className ?? ""}`}>
       <aside
         id="app-sidebar"
         aria-label="Sidebar"

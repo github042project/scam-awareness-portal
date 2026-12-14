@@ -99,6 +99,44 @@ body { background: #F1F1F3; }
 .compact .chip svg { width: 12px; height: 12px; }
 
 /*
+ * Admin console — near-black theme (scoped to .admin-dark, set by AdminShell).
+ * Only the admin subtree flips: every token-driven utility (bg-surface,
+ * text-ink, border-line, …) reads these overridden variables, so the trainee
+ * course keeps the light :root values untouched. Chart colours live in
+ * src/components/dashboard/Dashboard.tsx (the CHART/RAMP constants).
+ */
+.admin-dark {
+  --brand-canvas: #0d0d0f;
+  --brand-surface: #17181b;
+  --brand-ink: #f4f4f5;
+  --brand-ink-muted: #a1a1aa;
+  --brand-border: #2a2b30;
+  --brand-primary: #e4e4e7;
+  --brand-primary-dark: #a1a1aa;
+  --brand-primary-soft: #26272b;
+  --brand-correct: #4ade80;
+  --brand-correct-soft: #15311f;
+  --brand-wrong: #f6a35a;
+  --brand-wrong-soft: #3a2615;
+}
+.admin-dark.compact { background: var(--brand-canvas); }
+.admin-dark .btn-primary { background: var(--brand-ink); color: #0d0d0f; }
+.admin-dark .btn-primary:hover { background: #ffffff; filter: none; }
+.admin-dark .btn-primary:disabled:hover { background: var(--brand-ink); }
+.admin-dark ::selection { background: #3a3b40; color: #fff; }
+
+/* The live course-card preview shows the LEARNER's light card — reset it to light inside the dark admin. */
+.admin-light {
+  --brand-canvas: #f7f7f8;
+  --brand-surface: #ffffff;
+  --brand-ink: #2a2a2a;
+  --brand-ink-muted: #5f5f5f;
+  --brand-border: #e6e6e8;
+  --brand-primary: #2a2a2a;
+  color: var(--brand-ink);
+}
+
+/*
  * Hover effects (quiet, consistent)
  *   cards that link somewhere  → border darkens + soft shadow, 1px lift
  *   ghost buttons              → gray fill, darker border

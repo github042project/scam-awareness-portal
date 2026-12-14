@@ -19,13 +19,23 @@ import { useRouter } from "next/navigation";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Award, CheckCircle2, Download, FileText, Hourglass, Lightbulb, Search, ShieldCheck, Target, Timer, Users } from "lucide-react";
 import { STAGES, type DashboardData, type Stage, type UserRow } from "@/lib/stats";
-import { brand } from "@/config/brand";
-import { RAMP, bandColors, insightLines } from "@/lib/insights";
+import { insightLines } from "@/lib/insights";
 import { PageHeader } from "../shell/PageHeader";
 
-const C = brand.colors;
-/** Ordinal ramp (light → dark = further along). Every step ≥ 2:1 on white. */
-const axis = { fontSize: 11, fill: C.inkMuted };
+/**
+ * The admin console runs on a near-black theme (.admin-dark), so the charts use
+ * a palette tuned for a dark card: a light ordinal ramp (further along = lighter)
+ * and muted chrome. Keep these in sync with the .admin-dark tokens in globals.css.
+ */
+const CHART = { axis: "#A1A1AA", grid: "#2A2B30", stroke: "#17181B", bar: "#D4D4D8", ink: "#F4F4F5", cursor: "#26272B", neutral: "#3F3F46" };
+/** Ordinal greyscale ramp for dark (light → lighter = further along). */
+const RAMP = ["#52555B", "#7E828A", "#AEB1B8", "#F4F4F5"];
+/** Score-band colours on dark: the darkest-end slice of the ramp, grey for "not passed". */
+function bandColors(data: DashboardData) {
+  const ramp = RAMP.slice(RAMP.length - Math.max(1, data.scoreBands.length - 1));
+  return data.scoreBands.map((b, i) => (b.band === "Not passed yet" ? CHART.neutral : ramp[Math.min(ramp.length - 1, i)]));
+}
+const axis = { fontSize: 11, fill: CHART.axis };
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const fmtDateTime = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const fmtDuration = (m: number | null) =>
@@ -69,7 +79,7 @@ function Tip({ active, payload, label, fmt }: {
     <div className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12px] shadow-md">
       {label && <p className="font-semibold">{/^d{4}-d{2}-d{2}$/.test(label) ? fmtDate(label) : label}</p>}
       {payload.map((p, i) => {
-        const row = { name: String(p.name ?? ""), value: p.value, color: String(p.payload.color ?? p.color ?? p.payload.fill ?? C.primary) };
+        const row = { name: String(p.name ?? ""), value: p.value, color: String(p.payload.color ?? p.color ?? p.payload.fill ?? CHART.bar) };
         return (
           <p key={i} className="flex items-center gap-2 text-ink">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: row.color }} />
@@ -97,7 +107,7 @@ function Donut({ data, total, centerLabel }: { data: { name: string; count: numb
               outerRadius={78}
               startAngle={90}
               endAngle={-270}
-              stroke={C.surface}
+              stroke={CHART.stroke}
               strokeWidth={2}
               cornerRadius={4}
               isAnimationActive
@@ -469,12 +479,12 @@ export function Dashboard({ data }: { data: DashboardData }) {
       <ChartCard title="Where people drop off" desc="How many trainees reached each point (% of those who started)">
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={data.funnel} layout="vertical" margin={{ left: 4, right: 64 }} barCategoryGap={10}>
-            <CartesianGrid horizontal={false} stroke={C.border} strokeDasharray="3 3" />
+            <CartesianGrid horizontal={false} stroke={CHART.grid} strokeDasharray="3 3" />
             <XAxis type="number" tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
             <YAxis type="category" dataKey="step" tick={axis} axisLine={false} tickLine={false} width={175} />
-            <Tooltip cursor={{ fill: C.canvas }} content={<Tip fmt={(r, p) => `${r.value} trainees · ${p.pct}%`} />} />
-            <Bar dataKey="count" name="Trainees" fill={C.primary} radius={[0, 4, 4, 0]} maxBarSize={16} animationDuration={900}>
-              <LabelList dataKey="pct" position="right" formatter={(v) => `${v}%`} style={{ fontSize: 11, fill: C.ink, fontWeight: 600 }} />
+            <Tooltip cursor={{ fill: CHART.cursor }} content={<Tip fmt={(r, p) => `${r.value} trainees · ${p.pct}%`} />} />
+            <Bar dataKey="count" name="Trainees" fill={CHART.bar} radius={[0, 4, 4, 0]} maxBarSize={16} animationDuration={900}>
+              <LabelList dataKey="pct" position="right" formatter={(v) => `${v}%`} style={{ fontSize: 11, fill: CHART.ink, fontWeight: 600 }} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -482,30 +492,30 @@ export function Dashboard({ data }: { data: DashboardData }) {
 
       <ChartCard title="Training over time" desc="Running total of people who started and who completed the course">
         <div className="mb-1 flex gap-4 text-[12px] text-ink-muted" aria-hidden>
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: RAMP[0] }} /> Started</span>
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: RAMP[2] }} /> Completed</span>
+          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: RAMP[1] }} /> Started</span>
+          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: RAMP[3] }} /> Completed</span>
         </div>
         <ResponsiveContainer width="100%" height={220}>
           <AreaChart data={data.overTime} margin={{ top: 8, right: 16, bottom: 0 }}>
             <defs>
               <linearGradient id="g-started" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={RAMP[0]} stopOpacity={0.35} />
-                <stop offset="100%" stopColor={RAMP[0]} stopOpacity={0.02} />
+                <stop offset="0%" stopColor={RAMP[1]} stopOpacity={0.35} />
+                <stop offset="100%" stopColor={RAMP[1]} stopOpacity={0.02} />
               </linearGradient>
               <linearGradient id="g-completed" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={RAMP[2]} stopOpacity={0.35} />
-                <stop offset="100%" stopColor={RAMP[2]} stopOpacity={0.02} />
+                <stop offset="0%" stopColor={RAMP[3]} stopOpacity={0.35} />
+                <stop offset="100%" stopColor={RAMP[3]} stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke={C.border} strokeDasharray="3 3" />
-            <XAxis dataKey="date" tickFormatter={fmtDate} tick={axis} axisLine={{ stroke: C.border }} tickLine={false} minTickGap={28} />
+            <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
+            <XAxis dataKey="date" tickFormatter={fmtDate} tick={axis} axisLine={{ stroke: CHART.grid }} tickLine={false} minTickGap={28} />
             <YAxis tick={axis} axisLine={false} tickLine={false} allowDecimals={false} width={32} />
             <Tooltip
-              cursor={{ stroke: C.inkMuted, strokeDasharray: "3 3" }}
+              cursor={{ stroke: CHART.axis, strokeDasharray: "3 3" }}
               content={<Tip fmt={(r) => `${r.name}: ${r.value}`} />}
             />
-            <Area type="monotone" dataKey="started" name="Started" stroke={RAMP[0]} strokeWidth={2} fill="url(#g-started)" activeDot={{ r: 4, stroke: C.surface, strokeWidth: 2 }} />
-            <Area type="monotone" dataKey="completed" name="Completed" stroke={RAMP[2]} strokeWidth={2} fill="url(#g-completed)" activeDot={{ r: 4, stroke: C.surface, strokeWidth: 2 }} />
+            <Area type="monotone" dataKey="started" name="Started" stroke={RAMP[1]} strokeWidth={2} fill="url(#g-started)" activeDot={{ r: 4, stroke: CHART.stroke, strokeWidth: 2 }} />
+            <Area type="monotone" dataKey="completed" name="Completed" stroke={RAMP[3]} strokeWidth={2} fill="url(#g-completed)" activeDot={{ r: 4, stroke: CHART.stroke, strokeWidth: 2 }} />
           </AreaChart>
         </ResponsiveContainer>
       </ChartCard>

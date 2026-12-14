@@ -15,7 +15,7 @@ export function CoursePreviewCard({ content }: { content: CourseContent }) {
   const lessons = content.lessons.filter((l) => !l.hidden).length;
 
   return (
-    <div className="space-y-2">
+    <div className="admin-light space-y-2 rounded-2xl">
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">Live preview</p>
 
       <div className="learn overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">

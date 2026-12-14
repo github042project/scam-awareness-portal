@@ -92,7 +92,7 @@ export function AdminShell({ companyName, previewToken, sectionLabels, children 
   // Slide between dashboard and editor sections like windows
   const index = inEditor ? 2 + Math.max(0, SECTIONS.findIndex((s) => s.key === section)) : inEmployees ? 1 : 0;
   return (
-    <AppShell sidebar={sidebar} topbar={topbar}>
+    <AppShell sidebar={sidebar} topbar={topbar} className="admin-dark">
       <Slide index={index} id={inEditor ? "editor" : inEmployees ? "employees" : "dashboard"}>{children}</Slide>
     </AppShell>
   );
