@@ -139,6 +139,92 @@ function Donut({ data, total, centerLabel }: { data: { name: string; count: numb
   );
 }
 
+/** Two-letter avatar initials from a name, falling back to the token. */
+function initials(name: string | null, token: string) {
+  const s = (name ?? "").trim();
+  if (s) return s.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  return token.slice(0, 2).toUpperCase();
+}
+
+/** Overlapping avatar stack with a +N overflow, like the reference's participants column. */
+function AvatarStack({ people }: { people: { name: string | null; token: string }[] }) {
+  const shown = people.slice(0, 3);
+  const extra = people.length - shown.length;
+  return (
+    <div className="flex items-center">
+      {shown.map((p, i) => (
+        <span
+          key={p.token}
+          className="grid h-6 w-6 place-items-center rounded-full border border-line bg-canvas text-[9px] font-semibold text-ink-muted"
+          style={{ marginLeft: i ? -8 : 0, zIndex: shown.length - i }}
+        >
+          {initials(p.name, p.token)}
+        </span>
+      ))}
+      {extra > 0 && <span className="ml-1.5 text-[11px] text-ink-muted tabular-nums">+{extra}</span>}
+    </div>
+  );
+}
+
+/** "Active Learning Programs"-style table: one row per department, with participants, progress and completed. */
+function ProgramsTable({ data, className = "" }: { data: DashboardData; className?: string }) {
+  const peopleByDept = useMemo(() => {
+    const m = new Map<string, { name: string | null; token: string }[]>();
+    for (const u of data.users) {
+      const a = m.get(u.department) ?? [];
+      a.push({ name: u.name, token: u.token });
+      m.set(u.department, a);
+    }
+    return m;
+  }, [data.users]);
+
+  return (
+    <section className={`card overflow-hidden ${className}`} aria-labelledby="programs-h">
+      <div className="border-b border-line px-4 py-3">
+        <h2 id="programs-h" className="text-[14px] font-semibold">Active groups</h2>
+        <p className="text-[12px] text-ink-muted">Each department taking the training, with progress</p>
+      </div>
+      {data.byDepartment.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[460px] text-[12.5px]">
+            <thead className="border-b border-line text-left text-[11px] font-medium text-ink-muted">
+              <tr>
+                <th scope="col" className="px-4 py-2 font-medium">Group</th>
+                <th scope="col" className="px-3 py-2 font-medium">Participants</th>
+                <th scope="col" className="px-3 py-2 font-medium">Progress</th>
+                <th scope="col" className="px-4 py-2 text-right font-medium">Completed</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {data.byDepartment.map((d) => (
+                <tr key={d.department} className="transition-colors hover:bg-canvas/60">
+                  <td className="px-4 py-3 font-medium">{d.department}</td>
+                  <td className="px-3 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <AvatarStack people={peopleByDept.get(d.department) ?? []} />
+                    </div>
+                  </td>
+                  <td className="px-3 py-3">
+                    <div className="flex items-center gap-2" title={`${d.rate}% completed`}>
+                      <span className="h-1.5 w-24 overflow-hidden rounded-full bg-line" aria-hidden>
+                        <span className="block h-full rounded-full bg-ink transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, d.rate))}%` }} />
+                      </span>
+                      <span className="tabular-nums text-ink-muted">{d.rate}%</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums"><strong>{d.completed}</strong><span className="text-ink-muted">/{d.trainees}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="px-4 py-12 text-center text-[12px] text-ink-muted">No trainees yet.</p>
+      )}
+    </section>
+  );
+}
+
 /** A single labelled meter (image-1 "Team Performance" bar style). */
 function Meter({ label, pct, right, title }: { label: string; pct: number; right: React.ReactNode; title?: string }) {
   return (
@@ -439,20 +525,20 @@ export function Dashboard({ data }: { data: DashboardData }) {
         <Stat icon={Timer} label="Typical time to finish" value={fmtDuration(h.medianMinutes)} sub="median, start → pass" />
       </div>
 
-      {/* Bento row A: training status overview + milestones */}
-      <div className="grid gap-4 xl:grid-cols-3">
+      {/* Row 1: active-groups table (left) + training status overview (right) — reference top row */}
+      <div className="grid gap-4 xl:grid-cols-5">
+        <ProgramsTable data={data} className="xl:col-span-3" />
         <ChartCard title="Training status overview" desc="Where everyone who started is right now" className="xl:col-span-2">
           <Donut data={stageData} total={h.trainees} centerLabel="trainees" />
           <div className="mt-4">
             <OverallBar rate={h.completionRate} completed={h.completed} trainees={h.trainees} />
           </div>
         </ChartCard>
-        <Milestones data={data} />
       </div>
 
-      {/* Bento row B: department performance + quiz results */}
-      <div className="grid gap-4 xl:grid-cols-3">
-        <ChartCard title="Department performance" desc="Share of each department's trainees who passed the quiz" className="xl:col-span-2">
+      {/* Row 2: team performance (left) + achievements/milestones (right) — reference bottom row */}
+      <div className="grid gap-4 xl:grid-cols-5">
+        <ChartCard title="Team performance" desc="Completion rate by department, ranked" className="xl:col-span-3">
           {data.byDepartment.length ? (
             <ul className="space-y-2.5">
               {data.byDepartment.map((d) => (
@@ -469,26 +555,29 @@ export function Dashboard({ data }: { data: DashboardData }) {
             <p className="py-12 text-center text-[12px] text-ink-muted">No trainees yet.</p>
           )}
         </ChartCard>
-        <ChartCard title="Quiz results" desc={`Best score per person (pass mark ${data.passMark}%)`}>
-          <Donut data={scoreData} total={h.trainees} centerLabel="trainees" />
-        </ChartCard>
+        <div className="xl:col-span-2"><Milestones data={data} /></div>
       </div>
 
       <Insights data={data} />
 
-      <ChartCard title="Where people drop off" desc="How many trainees reached each point (% of those who started)">
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={data.funnel} layout="vertical" margin={{ left: 4, right: 64 }} barCategoryGap={10}>
-            <CartesianGrid horizontal={false} stroke={CHART.grid} strokeDasharray="3 3" />
-            <XAxis type="number" tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
-            <YAxis type="category" dataKey="step" tick={axis} axisLine={false} tickLine={false} width={175} />
-            <Tooltip cursor={{ fill: CHART.cursor }} content={<Tip fmt={(r, p) => `${r.value} trainees · ${p.pct}%`} />} />
-            <Bar dataKey="count" name="Trainees" fill={CHART.bar} radius={[0, 4, 4, 0]} maxBarSize={16} animationDuration={900}>
-              <LabelList dataKey="pct" position="right" formatter={(v) => `${v}%`} style={{ fontSize: 11, fill: CHART.ink, fontWeight: 600 }} />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <ChartCard title="Quiz results" desc={`Best score per person (pass mark ${data.passMark}%)`}>
+          <Donut data={scoreData} total={h.trainees} centerLabel="trainees" />
+        </ChartCard>
+        <ChartCard title="Where people drop off" desc="How many trainees reached each point (% of those who started)">
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={data.funnel} layout="vertical" margin={{ left: 4, right: 64 }} barCategoryGap={10}>
+              <CartesianGrid horizontal={false} stroke={CHART.grid} strokeDasharray="3 3" />
+              <XAxis type="number" tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
+              <YAxis type="category" dataKey="step" tick={axis} axisLine={false} tickLine={false} width={160} />
+              <Tooltip cursor={{ fill: CHART.cursor }} content={<Tip fmt={(r, p) => `${r.value} trainees · ${p.pct}%`} />} />
+              <Bar dataKey="count" name="Trainees" fill={CHART.bar} radius={[0, 4, 4, 0]} maxBarSize={16} animationDuration={900}>
+                <LabelList dataKey="pct" position="right" formatter={(v) => `${v}%`} style={{ fontSize: 11, fill: CHART.ink, fontWeight: 600 }} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
 
       <ChartCard title="Training over time" desc="Running total of people who started and who completed the course">
         <div className="mb-1 flex gap-4 text-[12px] text-ink-muted" aria-hidden>
