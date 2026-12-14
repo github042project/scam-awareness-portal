@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ClipboardCheck, Copy, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import type { CourseContent, Lesson } from "@/lib/content";
-import { contentSchema } from "@/lib/content-schema";
+import { contentSchema, sanitize } from "@/lib/content-schema";
 import { FieldEditor } from "./FieldEditor";
 import { UndoToast } from "./UndoToast";
 
@@ -38,6 +38,7 @@ export function CourseFlowEditor({ content, onChange, quizHref }: { content: Cou
   const bySlug = useMemo(() => new Map(lessons.map((l) => [l.slug, l] as const)), [lessons]);
   const [sel, setSel] = useState<Sel>(() => (lessons[0] ? { kind: "lesson", slug: lessons[0].slug } : { kind: "quiz" }));
   const [pending, setPending] = useState<{ lesson: Lesson; lessonIndex: number; flowIndex: number; title: string } | null>(null);
+  const [picking, setPicking] = useState(false);
 
   // Flow keys = every lesson (hidden included) + the quiz, in flow order.
   const slugs = lessons.map((l) => l.slug);
@@ -86,7 +87,7 @@ export function CourseFlowEditor({ content, onChange, quizHref }: { content: Cou
 
   /* ---- screen ops (operate on the selected lesson's blocks) ---- */
   const setBlocks = (slug: string, blocks: any[]) => updateLesson(slug, { ...bySlug.get(slug)!, blocks } as Lesson);
-  const addScreen = (slug: string) => { const l = bySlug.get(slug)! as any; setBlocks(slug, [...l.blocks, blocksNode.make()]); };
+  const addScreen = (slug: string, type?: string) => { const l = bySlug.get(slug)! as any; const nb = type ? sanitize({ type }, blockUnion) : blocksNode.make(); setBlocks(slug, [...l.blocks, nb]); };
   const moveScreen = (slug: string, from: number, to: number) => { const l = bySlug.get(slug)! as any; if (to < 0 || to >= l.blocks.length) return; setBlocks(slug, moveArr(l.blocks, from, to)); };
   const delScreen = (slug: string, i: number) => { const l = bySlug.get(slug)! as any; if (l.blocks.length <= (blocksNode.min ?? 1)) return; setBlocks(slug, l.blocks.filter((_: any, n: number) => n !== i)); };
   const toggleScreenHidden = (slug: string, i: number) => { const l = bySlug.get(slug)! as any; setBlocks(slug, l.blocks.map((b: any, n: number) => (n === i ? { ...b, hidden: !b.hidden } : b))); };
@@ -204,9 +205,24 @@ export function CourseFlowEditor({ content, onChange, quizHref }: { content: Cou
             ))}
           </div>
 
-          <button type="button" className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-canvas/40 py-2.5 text-[12.5px] font-medium text-brand-dark transition-colors hover:border-brand/40 hover:bg-brand-soft/20 disabled:opacity-40" onClick={() => addScreen(lesson.slug)} disabled={lesson.blocks.length >= blocksNode.max}>
-            <Plus size={14} aria-hidden /> Add a screen
-          </button>
+          <div className="relative mt-3">
+            <button type="button" aria-haspopup="menu" aria-expanded={picking} className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-canvas/40 py-2.5 text-[12.5px] font-medium text-brand-dark transition-colors hover:border-brand/40 hover:bg-brand-soft/20 disabled:opacity-40" onClick={() => setPicking((p) => !p)} disabled={lesson.blocks.length >= blocksNode.max}>
+              <Plus size={14} aria-hidden /> Add a screen
+            </button>
+            {picking && (
+              <>
+                <div className="fixed inset-0 z-20" aria-hidden onClick={() => setPicking(false)} />
+                <div role="menu" className="absolute left-1/2 z-30 mt-1 w-72 -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-lg">
+                  <p className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Choose a screen type</p>
+                  {Object.entries(blockUnion.variants).map(([key, v]: [string, any]) => (
+                    <button key={key} type="button" role="menuitem" className="block w-full rounded-lg px-2.5 py-1.5 text-left text-[12.5px] font-medium hover:bg-canvas" onClick={() => { addScreen(lesson.slug, key); setPicking(false); }}>
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     );

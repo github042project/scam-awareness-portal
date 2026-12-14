@@ -6,7 +6,7 @@
  * "union" blocks (lesson content blocks).
  */
 import { useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, EyeOff, ImageIcon, Plus, Trash2, Upload, Video } from "lucide-react";
+import { ArrowDown, ArrowUp, Bold, ChevronDown, EyeOff, ImageIcon, Italic, Link2, Plus, Trash2, Underline, Upload, Video } from "lucide-react";
 import { sanitize, type Node } from "@/lib/content-schema";
 import { SortableItem, SortableList } from "./SortableList";
 import { CardMenu } from "./CardMenu";
@@ -107,18 +107,63 @@ function Help({ children, id }: { children?: React.ReactNode; id?: string }) {
 
 function TextField({ node, value, onChange }: { node: Extract<Node, { t: "text" }>; value: string; onChange: (v: string) => void }) {
   const id = useId();
+  const ta = useRef<HTMLTextAreaElement>(null);
   const rows = Math.min(10, Math.max(2, Math.ceil(value.length / 80)));
+  const rich = Boolean(node.rich && node.multiline);
+
+  // Wrap the current selection with formatting markers, then reselect the inner text.
+  const wrap = (before: string, after: string, placeholder = "text") => {
+    const el = ta.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    const inner = value.slice(start, end) || placeholder;
+    const next = value.slice(0, start) + before + inner + after + value.slice(end);
+    onChange(next);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + before.length, start + before.length + inner.length);
+    });
+  };
+
   return (
     <div>
       <FieldLabel htmlFor={id}>{node.label}</FieldLabel>
       {node.multiline ? (
-        <textarea id={id} rows={rows} className="field mt-1 resize-y" value={value} maxLength={node.max ?? 3000} onChange={(e) => onChange(e.target.value)} aria-describedby={node.help ? `${id}-h` : undefined} />
+        <div className="mt-1 overflow-hidden rounded-lg border border-line bg-surface focus-within:border-brand">
+          {rich && (
+            <div className="flex items-center gap-0.5 border-b border-line bg-canvas/50 px-1.5 py-1" role="toolbar" aria-label="Text formatting">
+              <FmtBtn label="Bold" onClick={() => wrap("**", "**")}><Bold size={14} /></FmtBtn>
+              <FmtBtn label="Italic" onClick={() => wrap("*", "*")}><Italic size={14} /></FmtBtn>
+              <FmtBtn label="Underline" onClick={() => wrap("__", "__")}><Underline size={14} /></FmtBtn>
+              <FmtBtn label="Add link" onClick={() => wrap("[", "](https://)", "link text")}><Link2 size={14} /></FmtBtn>
+              <span className="ml-auto pr-1 text-[10.5px] text-ink-muted">Select text, then format</span>
+            </div>
+          )}
+          <textarea
+            id={id}
+            ref={ta}
+            rows={rows}
+            className="block w-full resize-y bg-transparent px-3 py-2 text-[13.5px] leading-relaxed outline-none"
+            value={value}
+            maxLength={node.max ?? 3000}
+            onChange={(e) => onChange(e.target.value)}
+            aria-describedby={node.help ? `${id}-h` : undefined}
+          />
+        </div>
       ) : (
         <input id={id} className="field mt-1" value={value} maxLength={node.max ?? 3000} onChange={(e) => onChange(e.target.value)} aria-describedby={node.help ? `${id}-h` : undefined} />
       )}
       <Help id={`${id}-h`}>{node.help}</Help>
       {node.upload && <MediaUpload kind={node.upload} value={value} onChange={onChange} />}
     </div>
+  );
+}
+
+function FmtBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={onClick} className="grid h-7 w-7 place-items-center rounded-md text-ink-muted transition-colors hover:bg-canvas hover:text-ink">
+      {children}
+    </button>
   );
 }
 

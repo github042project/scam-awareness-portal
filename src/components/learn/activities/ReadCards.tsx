@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { Block } from "@/lib/content";
 import { ActivityHeader, type BlockProps } from "../Feedback";
+import { RichText } from "../RichText";
 
 export function ReadCards({ block, onDone }: BlockProps<Extract<Block, { type: "cards" }>>) {
   useEffect(onDone, [onDone]);
@@ -17,7 +18,7 @@ export function ReadCards({ block, onDone }: BlockProps<Extract<Block, { type: "
             </span>
             <div>
               <p className="font-semibold">{c.title}</p>
-              <p className="mt-0.5 text-ink-muted">{c.text}</p>
+              <p className="mt-0.5 text-ink-muted"><RichText value={c.text} /></p>
             </div>
           </li>
         ))}

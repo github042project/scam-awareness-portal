@@ -15,7 +15,7 @@ import { defaultContent, EMAIL_PARTS, type CourseContent } from "./content";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export type Node =
-  | { t: "text"; label: string; help?: string; multiline?: boolean; max?: number; upload?: "video" | "image" }
+  | { t: "text"; label: string; help?: string; multiline?: boolean; max?: number; upload?: "video" | "image"; rich?: boolean }
   | { t: "number"; label: string; help?: string; min: number; max: number; oneBased?: boolean }
   | { t: "bool"; label: string; help?: string }
   | { t: "choice"; label: string; options: { value: string; label: string }[] }
@@ -95,7 +95,7 @@ const block: Node = {
       label: "Read: 2–4 short cards",
       fields: {
         title: text("Heading"),
-        cards: listOf("Cards", { t: "object", fields: { title: text("Card title"), text: long("Text (1–3 short lines)", { max: 300 }) } },
+        cards: listOf("Cards", { t: "object", fields: { title: text("Card title"), text: long("Text (1–3 short lines)", { max: 300, rich: true }) } },
           () => ({ title: "", text: "" }), 4, (v) => v.title || "New card", 1),
       },
     },
