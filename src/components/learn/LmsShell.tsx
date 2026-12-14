@@ -18,10 +18,13 @@ export function LmsShell({ children, active }: { children: React.ReactNode; acti
   const content = useContent();
   const { token, track, progress } = useCourse();
   const base = `/t/${token}`;
-  // The very first step of the course (Lesson 1, first screen) — where the logo
-  // and Home icon jump to, so they always return the learner to the beginning
-  // (the bare /t/<token> entry instead resumes to the furthest unfinished step).
-  const firstHref = buildPath(content.lessons, progress, base, { title: content.quizPage.title, summary: "" }, content.flow).steps[0]?.href ?? base;
+  // The very first step of the course — where the logo and Home icon jump to,
+  // so they always return the learner to the beginning. The bare /t/<token>
+  // entry instead resumes to the furthest unfinished step. For a lesson we add
+  // ?s=0 so it opens on screen 1 even when the learner is already in that lesson
+  // (the player only changes screen when the URL carries ?s=).
+  const firstStep = buildPath(content.lessons, progress, base, { title: content.quizPage.title, summary: "" }, content.flow).steps[0];
+  const firstHref = firstStep ? (firstStep.kind === "lesson" ? `${firstStep.href}?s=0` : firstStep.href) : base;
   const [panelOpen, setPanelOpen] = useState(true);
   const [drawer, setDrawer] = useState(false);
 
