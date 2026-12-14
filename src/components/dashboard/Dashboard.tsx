@@ -23,16 +23,21 @@ import { insightLines } from "@/lib/insights";
 import { PageHeader } from "../shell/PageHeader";
 
 /**
- * The admin console runs on a near-black theme (.admin-dark), so the charts use
- * a palette tuned for a dark card: a light ordinal ramp (further along = lighter)
- * and muted chrome. Keep these in sync with the .admin-dark tokens in globals.css.
+ * Admin dashboard on a light background. Chart chrome stays light/muted; the
+ * data marks use a colourful palette (like the reference dashboard). GREEN is
+ * the "good/done" accent used for every progress bar; the stage ring runs
+ * blue→amber→violet→green as people advance.
  */
-const CHART = { axis: "#A1A1AA", grid: "#2A2B30", stroke: "#17181B", bar: "#D4D4D8", ink: "#F4F4F5", cursor: "#26272B", neutral: "#3F3F46" };
-/** Ordinal greyscale ramp for dark (light → lighter = further along). */
-const RAMP = ["#52555B", "#7E828A", "#AEB1B8", "#F4F4F5"];
-/** Score-band colours on dark: the darkest-end slice of the ramp, grey for "not passed". */
+const CHART = { axis: "#6B7280", grid: "#E6E6E8", stroke: "#FFFFFF", bar: "#14B8A6", ink: "#2A2A2A", cursor: "#F3F4F6", neutral: "#D1D5DB" };
+const ACCENT = { blue: "#60A5FA", green: "#34D399", amber: "#FBBF24", violet: "#A78BFA", pink: "#F472B6", teal: "#2DD4BF", slate: "#94A3B8" };
+/** Stage ring (ordinal: earliest → completed = green). */
+const RAMP = [ACCENT.blue, ACCENT.amber, ACCENT.violet, ACCENT.green];
+/** Over-time lines. */
+const LINE = { started: ACCENT.blue, completed: ACCENT.green };
+/** Score-band colours: greens get stronger as scores rise, grey for "not passed". */
+const SCORE_RAMP = ["#A7F3D0", "#6EE7B7", "#34D399", "#10B981"];
 function bandColors(data: DashboardData) {
-  const ramp = RAMP.slice(RAMP.length - Math.max(1, data.scoreBands.length - 1));
+  const ramp = SCORE_RAMP.slice(SCORE_RAMP.length - Math.max(1, data.scoreBands.length - 1));
   return data.scoreBands.map((b, i) => (b.band === "Not passed yet" ? CHART.neutral : ramp[Math.min(ramp.length - 1, i)]));
 }
 const axis = { fontSize: 11, fill: CHART.axis };
@@ -207,7 +212,7 @@ function ProgramsTable({ data, className = "" }: { data: DashboardData; classNam
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2" title={`${d.rate}% completed`}>
                       <span className="h-1.5 w-24 overflow-hidden rounded-full bg-line" aria-hidden>
-                        <span className="block h-full rounded-full bg-ink transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, d.rate))}%` }} />
+                        <span className="block h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, d.rate))}%` }} />
                       </span>
                       <span className="tabular-nums text-ink-muted">{d.rate}%</span>
                     </div>
@@ -231,7 +236,7 @@ function Meter({ label, pct, right, title }: { label: string; pct: number; right
     <div className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-[12.5px]" title={title}>
       <span className="truncate font-medium">{label}</span>
       <span className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-        <span className="block h-full rounded-full bg-ink transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
+        <span className="block h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
       </span>
       <span className="w-28 text-right tabular-nums">{right}</span>
     </div>
@@ -247,7 +252,7 @@ function OverallBar({ rate, completed, trainees }: { rate: number; completed: nu
         <p className="text-[18px] font-semibold tabular-nums leading-none">{rate}%</p>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
-        <div className="h-full rounded-full bg-ink transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, rate))}%` }} />
+        <div className="h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, rate))}%` }} />
       </div>
       <p className="mt-1.5 text-[11.5px] text-ink-muted tabular-nums">{completed} of {trainees} finished the course</p>
     </div>
@@ -259,11 +264,11 @@ function Milestones({ data }: { data: DashboardData }) {
   const h = data.headline;
   const perfect = data.scoreBands.find((b) => b.band === "100%")?.count ?? 0;
   const reported = data.funnel.find((f) => /report/i.test(f.step))?.count ?? null;
-  const rows: { icon: typeof Award; label: string; hint: string; n: number; d: number }[] = [
-    { icon: CheckCircle2, label: "Completed the course", hint: "passed the quiz", n: h.completed, d: Math.max(1, h.trainees) },
-    { icon: Award, label: "Perfect quiz score", hint: "scored 100%", n: perfect, d: Math.max(1, h.completed || 1) },
-    ...(reported !== null ? [{ icon: ShieldCheck, label: "Reported the phishing email", hint: "spotted and reported", n: reported, d: Math.max(1, h.trainees) }] : []),
-    { icon: Hourglass, label: "Still in progress", hint: "not finished yet", n: h.inProgress, d: Math.max(1, h.trainees) },
+  const rows: { icon: typeof Award; label: string; hint: string; n: number; d: number; color: string }[] = [
+    { icon: CheckCircle2, label: "Completed the course", hint: "passed the quiz", n: h.completed, d: Math.max(1, h.trainees), color: ACCENT.green },
+    { icon: Award, label: "Perfect quiz score", hint: "scored 100%", n: perfect, d: Math.max(1, h.completed || 1), color: ACCENT.amber },
+    ...(reported !== null ? [{ icon: ShieldCheck, label: "Reported the phishing email", hint: "spotted and reported", n: reported, d: Math.max(1, h.trainees), color: ACCENT.blue }] : []),
+    { icon: Hourglass, label: "Still in progress", hint: "not finished yet", n: h.inProgress, d: Math.max(1, h.trainees), color: ACCENT.violet },
   ];
   return (
     <section className="card p-4" aria-labelledby="milestones-h">
@@ -276,14 +281,14 @@ function Milestones({ data }: { data: DashboardData }) {
           const pct = Math.round((r.n / r.d) * 100);
           return (
             <li key={r.label} className="flex items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-canvas text-ink"><r.icon size={16} aria-hidden /></span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border" style={{ borderColor: `${r.color}55`, background: `${r.color}1f`, color: r.color }}><r.icon size={16} aria-hidden /></span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-[12.5px] font-medium">{r.label}</p>
                   <p className="shrink-0 text-[12px] tabular-nums"><strong>{r.n}</strong><span className="text-ink-muted">/{r.d}</span></p>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-                  <div className="h-full rounded-full bg-ink transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
+                  <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%`, background: r.color }} />
                 </div>
                 <p className="mt-0.5 text-[11px] text-ink-muted">{r.hint}</p>
               </div>
@@ -581,19 +586,19 @@ export function Dashboard({ data }: { data: DashboardData }) {
 
       <ChartCard title="Training over time" desc="Running total of people who started and who completed the course">
         <div className="mb-1 flex gap-4 text-[12px] text-ink-muted" aria-hidden>
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: RAMP[1] }} /> Started</span>
-          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: RAMP[3] }} /> Completed</span>
+          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: LINE.started }} /> Started</span>
+          <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: LINE.completed }} /> Completed</span>
         </div>
         <ResponsiveContainer width="100%" height={220}>
           <AreaChart data={data.overTime} margin={{ top: 8, right: 16, bottom: 0 }}>
             <defs>
               <linearGradient id="g-started" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={RAMP[1]} stopOpacity={0.35} />
-                <stop offset="100%" stopColor={RAMP[1]} stopOpacity={0.02} />
+                <stop offset="0%" stopColor={LINE.started} stopOpacity={0.35} />
+                <stop offset="100%" stopColor={LINE.started} stopOpacity={0.02} />
               </linearGradient>
               <linearGradient id="g-completed" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={RAMP[3]} stopOpacity={0.35} />
-                <stop offset="100%" stopColor={RAMP[3]} stopOpacity={0.02} />
+                <stop offset="0%" stopColor={LINE.completed} stopOpacity={0.35} />
+                <stop offset="100%" stopColor={LINE.completed} stopOpacity={0.02} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
@@ -603,8 +608,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
               cursor={{ stroke: CHART.axis, strokeDasharray: "3 3" }}
               content={<Tip fmt={(r) => `${r.name}: ${r.value}`} />}
             />
-            <Area type="monotone" dataKey="started" name="Started" stroke={RAMP[1]} strokeWidth={2} fill="url(#g-started)" activeDot={{ r: 4, stroke: CHART.stroke, strokeWidth: 2 }} />
-            <Area type="monotone" dataKey="completed" name="Completed" stroke={RAMP[3]} strokeWidth={2} fill="url(#g-completed)" activeDot={{ r: 4, stroke: CHART.stroke, strokeWidth: 2 }} />
+            <Area type="monotone" dataKey="started" name="Started" stroke={LINE.started} strokeWidth={2} fill="url(#g-started)" activeDot={{ r: 4, stroke: CHART.stroke, strokeWidth: 2 }} />
+            <Area type="monotone" dataKey="completed" name="Completed" stroke={LINE.completed} strokeWidth={2} fill="url(#g-completed)" activeDot={{ r: 4, stroke: CHART.stroke, strokeWidth: 2 }} />
           </AreaChart>
         </ResponsiveContainer>
       </ChartCard>
