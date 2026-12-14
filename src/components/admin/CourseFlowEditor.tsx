@@ -14,7 +14,9 @@ import { ArrowDown, ArrowUp, ClipboardCheck, Copy, Eye, EyeOff, FileText, Plus, 
 import type { CourseContent, Lesson } from "@/lib/content";
 import { contentSchema, sanitize } from "@/lib/content-schema";
 import { FieldEditor } from "./FieldEditor";
+import { ScreenPreview } from "./ScreenPreview";
 import { UndoToast } from "./UndoToast";
+import { Eye as EyeIcon, Pencil } from "lucide-react";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -52,6 +54,7 @@ export function CourseFlowEditor({ content, onChange, quizHref }: { content: Cou
   const [sel, setSel] = useState<Sel>(() => (lessons[0] ? { kind: "lesson", slug: lessons[0].slug } : { kind: "quiz" }));
   const [pending, setPending] = useState<{ lesson: Lesson; lessonIndex: number; flowIndex: number; title: string } | null>(null);
   const [picking, setPicking] = useState(false);
+  const [mode, setMode] = useState<"edit" | "preview">("edit");
 
   // Resizable split: drag the divider to grow the outline and shrink the detail.
   const wide = useIsWide();
@@ -253,11 +256,22 @@ export function CourseFlowEditor({ content, onChange, quizHref }: { content: Cou
               <h3 className="mt-0.5 text-[16px] font-semibold">{screenName(block)}</h3>
             </div>
             <div className="flex items-center gap-1.5">
+              <div className="inline-flex rounded-md border border-line bg-canvas p-0.5" role="radiogroup" aria-label="Edit or preview">
+                <button type="button" role="radio" aria-checked={mode === "edit"} onClick={() => setMode("edit")} className={`flex h-6 items-center gap-1 rounded-[5px] px-2 text-[12px] font-medium transition-colors ${mode === "edit" ? "bg-surface text-ink shadow-sm ring-1 ring-line" : "text-ink-muted hover:text-ink"}`}><Pencil size={12} aria-hidden /> Edit</button>
+                <button type="button" role="radio" aria-checked={mode === "preview"} onClick={() => setMode("preview")} className={`flex h-6 items-center gap-1 rounded-[5px] px-2 text-[12px] font-medium transition-colors ${mode === "preview" ? "bg-surface text-ink shadow-sm ring-1 ring-line" : "text-ink-muted hover:text-ink"}`}><EyeIcon size={12} aria-hidden /> Preview</button>
+              </div>
               <button type="button" className="btn-ghost !h-7 !px-2 !text-[12px]" onClick={() => toggleScreenHidden(lesson.slug, i)}>{block.hidden ? <><Eye aria-hidden /> Show</> : <><EyeOff aria-hidden /> Hide</>}</button>
               <button type="button" className="btn-ghost !h-7 !px-2 !text-[12px] !text-wrong" onClick={() => delScreen(lesson.slug, i)} disabled={lesson.blocks.length <= (blocksNode.min ?? 1)}><Trash2 aria-hidden /> Delete</button>
             </div>
           </div>
-          <FieldEditor node={blockUnion} value={block} onChange={(v) => updateScreen(lesson.slug, i, v)} />
+          {mode === "preview" ? (
+            <div>
+              <p className="mb-2 text-[11.5px] text-ink-muted">This is how the screen looks to a trainee.</p>
+              <ScreenPreview block={block} />
+            </div>
+          ) : (
+            <FieldEditor node={blockUnion} value={block} onChange={(v) => updateScreen(lesson.slug, i, v)} />
+          )}
         </div>
       ) : null;
     } else {

@@ -152,3 +152,23 @@ export function useCourse() {
   if (!ctx) throw new Error("useCourse must be used inside <CourseProvider>");
   return ctx;
 }
+
+/**
+ * A static, no-op course context for the admin "preview as a learner" pane.
+ * It records nothing and touches no network/localStorage, so learner block
+ * components (e.g. the video player) can render outside a real course.
+ */
+export function PreviewProvider({ children }: { children: React.ReactNode }) {
+  const value: Ctx = useMemo(
+    () => ({
+      token: "preview",
+      progress: EMPTY,
+      ready: true,
+      update: () => {},
+      track: async () => {},
+      saveProgress: () => {},
+    }),
+    [],
+  );
+  return <CourseCtx.Provider value={value}>{children}</CourseCtx.Provider>;
+}
