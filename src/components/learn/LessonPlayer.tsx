@@ -131,7 +131,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
 
   return (
     <LmsShell active={{ key: lesson.slug, screen: step }}>
-      <div ref={topRef} className={`mx-auto max-w-5xl px-5 py-7 sm:px-10 sm:py-9 lg:px-14 ${resumed ? "" : "opacity-0"}`}>
+      <div ref={topRef} className={`mx-auto w-full max-w-[1400px] px-5 py-7 sm:px-10 sm:py-9 lg:px-16 ${resumed ? "" : "opacity-0"}`}>
         {/* Illustrated lesson banner */}
         <LessonBanner lesson={lesson} index={Math.max(0, content.lessons.filter((l) => !l.hidden).findIndex((l) => l.slug === lesson.slug))} />
 

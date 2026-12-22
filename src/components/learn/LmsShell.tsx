@@ -51,7 +51,7 @@ export function LmsShell({ children, active }: { children: React.ReactNode; acti
       <UiSounds />
       <div className="flex min-h-screen">
         {/* Icon rail */}
-        <nav aria-label="Course navigation" className="glass sticky top-0 z-30 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-r border-line py-3 md:flex">
+        <nav aria-label="Course navigation" className="glass chrome-fade sticky top-0 z-30 hidden h-screen w-14 shrink-0 flex-col items-center gap-1 border-r border-line py-3 md:flex">
           {/* Logo → small menu */}
           <div className="relative mb-2">
             <button type="button" aria-haspopup="menu" aria-expanded={menu === "logo"} aria-label="Course menu" title="Course menu" onClick={() => setMenu((m) => (m === "logo" ? null : "logo"))} className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-[15px] font-bold text-white">{initial}</button>
@@ -114,7 +114,7 @@ export function LmsShell({ children, active }: { children: React.ReactNode; acti
 
         {/* Right panel (desktop) */}
         {panelOpen && (
-          <aside aria-label="Course content" className="glass hidden w-[340px] shrink-0 border-l border-line lg:block">
+          <aside aria-label="Course content" className="glass chrome-fade hidden w-[340px] shrink-0 border-l border-line lg:block">
             <div className="sticky top-0 h-screen overflow-hidden">{panel}</div>
           </aside>
         )}

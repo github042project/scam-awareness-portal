@@ -428,6 +428,21 @@ body:has(.learn) { background: #F6F7F8; }
   -webkit-backdrop-filter: saturate(1.4) blur(10px);
 }
 
+/* Auto-hiding chrome: the rail and course panel rest near-transparent and
+   fade fully in on hover / keyboard focus, so the content takes the stage. */
+.learn .chrome-fade {
+  opacity: 0.32;
+  transition: opacity 0.3s ease;
+}
+.learn .chrome-fade:hover,
+.learn .chrome-fade:focus-within {
+  opacity: 1;
+}
+/* Touch devices have no hover — keep the chrome fully visible there. */
+@media (hover: none) {
+  .learn .chrome-fade { opacity: 1; }
+}
+
 /* ---- Contemporary pass: rounder surfaces, pill badges, bolder type ---- */
 .learn .card, .learn .panel { border-radius: 1.4rem; }
 .learn .learn-hero { border-radius: 1.75rem; }
