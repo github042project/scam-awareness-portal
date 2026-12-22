@@ -12,7 +12,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Clock, Home, Layers, Lightbulb, Lock, ThumbsDown, ThumbsUp, TrendingUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, CircleHelp, Clock, Hand, Home, Layers, Lightbulb, ListOrdered, Lock, Play, ScanSearch, Shuffle, ThumbsDown, ThumbsUp, TrendingUp, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { Lesson } from "@/lib/content";
 import { useCourse } from "@/lib/progress";
 import { useContent } from "@/lib/content-context";
@@ -22,6 +23,17 @@ import { LmsShell } from "./LmsShell";
 import { LessonTabs } from "./LessonTabs";
 import { LessonBanner } from "./LessonArt";
 import { HeroDoodles, Underline, CompleteDoodles } from "./Doodles";
+
+/** Plain-language "what kind of screen + what to do" for each activity type. */
+const SCREEN_GUIDE: Record<string, { label: string; how: string; icon: LucideIcon }> = {
+  cards: { label: "Read", how: "Read the short cards below, then press Continue.", icon: BookOpen },
+  video: { label: "Watch", how: "Watch the short clip to the end, then press Continue.", icon: Play },
+  matching: { label: "Match", how: "Tap an item on the left, then its match on the right.", icon: Shuffle },
+  sort: { label: "Put in order", how: "Drag the items into the right order.", icon: ListOrdered },
+  spot: { label: "Spot the phish", how: "Tap the parts of the message that look suspicious.", icon: ScanSearch },
+  realOrFake: { label: "Real or fake", how: "Decide if each message is real or fake.", icon: CircleHelp },
+  flip: { label: "Key terms", how: "Tap each card to flip it and learn the term.", icon: Layers },
+};
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { token, progress, ready, update, track, saveProgress } = useCourse();
@@ -169,8 +181,24 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
           </div>
         </section>
 
+        {/* First-timer coach tip — only on the very first screen of the course. */}
+        {!onTakeaway && lesson.slug === firstLesson && step === 0 && <CoachTip />}
+
         {/* Screen content */}
         <div key={step} className="lms-reveal mt-6">
+          {!onTakeaway && block && (() => {
+            const g = SCREEN_GUIDE[block.type];
+            if (!g) return null;
+            const Icon = g.icon;
+            return (
+              <div className="mb-3 flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-[12px] font-semibold text-white">
+                  <Icon size={13} aria-hidden /> {g.label}
+                </span>
+                <span className="text-[13px] text-ink-muted">{g.how}</span>
+              </div>
+            );
+          })()}
           {onTakeaway ? (
             <div className="card relative overflow-hidden p-8">
               <CompleteDoodles />
@@ -211,10 +239,16 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
             <Link href={base} className="btn-quiet"><ArrowLeft size={16} aria-hidden /> Course home</Link>
           )}
           <div className="flex items-center gap-3">
-            {!canContinue && (
-              <span className="hidden text-[13px] text-ink-muted sm:inline">
-                {block?.type === "video" ? (block.checks?.length ? "Watch to the end and answer the check" : "Watch to the end to continue") : "Finish the activity to continue"}
-              </span>
+            {!onTakeaway && (
+              canContinue ? (
+                <span className="hidden items-center gap-1.5 rounded-full border border-correct/30 bg-correct-soft px-3 py-1 text-[12.5px] font-medium text-ink sm:inline-flex">
+                  <Check size={13} aria-hidden className="text-correct" strokeWidth={2.5} /> Nice — you can continue
+                </span>
+              ) : (
+                <span className="hidden items-center gap-1.5 rounded-full bg-canvas px-3 py-1 text-[12.5px] font-medium text-ink-muted sm:inline-flex">
+                  {block?.type === "video" ? (block.checks?.length ? "Watch to the end, then answer the check" : "Watch to the end to continue") : "Finish this to continue"}
+                </span>
+              )
             )}
             {onTakeaway ? (
               <button type="button" className="btn-cta group" onClick={finish}>
@@ -238,6 +272,33 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         />
       </div>
     </LmsShell>
+  );
+}
+
+/** A one-time friendly "how this works" tip, shown on the first screen only. */
+function CoachTip() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    try { setShow(localStorage.getItem("pa-coach-seen") !== "1"); } catch { setShow(true); }
+  }, []);
+  if (!show) return null;
+  const dismiss = () => {
+    setShow(false);
+    try { localStorage.setItem("pa-coach-seen", "1"); } catch {}
+  };
+  return (
+    <div className="mt-6 flex items-start gap-3 rounded-2xl border border-line bg-surface/80 p-4 shadow-sm sm:p-5">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink text-white"><Hand size={18} aria-hidden /></span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">New here? It&apos;s simple.</p>
+        <p className="mt-0.5 text-[13.5px] text-ink-muted">
+          Go through each screen — read, watch or tap — then press <span className="font-medium text-ink">Continue</span>. We&apos;ll keep your place, so you can stop any time. That&apos;s it!
+        </p>
+      </div>
+      <button type="button" onClick={dismiss} className="shrink-0 rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-canvas hover:text-ink" aria-label="Dismiss tip">
+        <X size={16} aria-hidden />
+      </button>
+    </div>
   );
 }
 
