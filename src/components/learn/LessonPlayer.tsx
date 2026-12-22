@@ -21,6 +21,7 @@ import { BlockView, PASSIVE } from "./blocks";
 import { LmsShell } from "./LmsShell";
 import { LessonTabs } from "./LessonTabs";
 import { LessonBanner } from "./LessonArt";
+import { HeroDoodles, Underline, CompleteDoodles } from "./Doodles";
 
 export function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const { token, progress, ready, update, track, saveProgress } = useCourse();
@@ -136,27 +137,29 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
 
         {/* Lesson header — hero */}
         <section className="learn-hero px-5 py-5 sm:px-7 sm:py-6">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
+          <HeroDoodles />
+          <nav aria-label="Breadcrumb" className="relative flex items-center gap-1.5 text-[12.5px] text-ink-muted">
             <Link href={base} className="inline-flex items-center gap-1 hover:text-ink"><Home size={13} aria-hidden /> Home</Link>
             <span aria-hidden>›</span><Link href={base} className="hover:text-ink">Training</Link>
             <span aria-hidden>›</span><span className="truncate font-medium text-ink">{lesson.title}</span>
           </nav>
 
-          <div className="mt-3 flex items-start justify-between gap-4">
+          <div className="relative mt-3 flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="eyebrow">Lesson {me?.number ?? 1} of {lessonCount}</p>
-              <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-tight sm:text-[30px]">{lesson.title}</h1>
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] text-ink-muted">
-                <span className="inline-flex items-center gap-1.5"><Clock size={14} aria-hidden /> {lesson.minutes} min</span>
-                <span className="inline-flex items-center gap-1.5"><Layers size={14} aria-hidden /> {screens} screens</span>
-                <span className="inline-flex items-center gap-1.5"><TrendingUp size={14} aria-hidden /> {overallPct}% of course</span>
+              <h1 className="display mt-1.5 text-[28px] font-bold leading-[1.1] sm:text-[34px]">{lesson.title}</h1>
+              <Underline className="mt-1 h-3 w-40 text-ink/70" />
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <span className="pill"><Clock size={13} aria-hidden /> {lesson.minutes} min</span>
+                <span className="pill"><Layers size={13} aria-hidden /> {screens} screens</span>
+                <span className="pill"><TrendingUp size={13} aria-hidden /> {overallPct}% of course</span>
               </div>
             </div>
             <ProgressRing pct={overallPct} />
           </div>
 
           {/* Step indicator */}
-          <div className="mt-5 flex items-center gap-3">
+          <div className="relative mt-5 flex items-center gap-3">
             <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={screens} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${screens}`}>
               {Array.from({ length: screens }, (_, i) => (
                 <span key={i} className="lms-seg flex-1" data-done={i < step ? "done" : i === step ? "current" : "todo"} />
@@ -169,8 +172,9 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         {/* Screen content */}
         <div key={step} className="lms-reveal mt-6">
           {onTakeaway ? (
-            <div className="card p-8">
-              <div className="flex flex-col items-center text-center">
+            <div className="card relative overflow-hidden p-8">
+              <CompleteDoodles />
+              <div className="relative flex flex-col items-center text-center">
                 <span className="grid h-14 w-14 place-items-center rounded-full bg-ink text-white"><Check size={26} strokeWidth={2.5} aria-hidden /></span>
                 <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Lesson complete</p>
                 <h2 data-step-heading tabIndex={-1} className="mt-2 max-w-lg text-[21px] font-semibold leading-snug tracking-tight outline-none">{lesson.title}</h2>

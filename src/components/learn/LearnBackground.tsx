@@ -52,6 +52,7 @@ export function LearnBackground() {
       <div className="learn-bg-glow" />
       <div className="learn-bg-dots" />
       <div className="learn-bg-torch" />
+      <div className="learn-bg-grain" />
     </div>
   );
 }
