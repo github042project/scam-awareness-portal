@@ -51,7 +51,7 @@ export function AppShell({ sidebar, topbar, footer, className, children }: {
         id="app-sidebar"
         aria-label="Sidebar"
         inert={hidden || undefined}
-        className={`no-print fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-line bg-surface transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] lg:translate-x-0 ${
+        className={`no-print app-glass chrome-fade fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-line bg-surface transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] lg:translate-x-0 ${
           open ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
       >
@@ -65,7 +65,7 @@ export function AppShell({ sidebar, topbar, footer, className, children }: {
       {open && !desktop && <div aria-hidden className="animate-fade fixed inset-0 z-30 bg-black/30" onClick={() => setOpen(false)} />}
 
       <div className="flex min-h-screen flex-col">
-        <header className="no-print sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
+        <header className="no-print app-glass sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
           <button
             onClick={() => setOpen(true)}
             className="-ml-1 rounded-md p-1.5 text-ink hover:bg-canvas lg:hidden"

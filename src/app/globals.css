@@ -443,6 +443,41 @@ body:has(.learn) { background: #F6F7F8; }
   .learn .chrome-fade { opacity: 1; }
 }
 
+/* ===========================================================================
+ * Admin console — attractive surfaces + auto-hiding chrome (light .compact)
+ * =========================================================================== */
+.compact {
+  background:
+    radial-gradient(900px 480px at 100% -12%, color-mix(in srgb, var(--brand-ink) 5%, transparent), transparent),
+    linear-gradient(180deg, #F5F5F7, #ECECEF);
+  background-attachment: fixed;
+}
+/* Elevated, softly-lit cards — still dense, just no longer flat. */
+.compact .card {
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--brand-ink) 7%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #ffffff 65%, transparent), transparent),
+    var(--brand-surface);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 10px 26px -16px rgba(17, 24, 39, 0.22);
+}
+.compact .card-hover:hover,
+.compact a.card:hover,
+.compact button.card:hover {
+  box-shadow: 0 2px 4px rgba(17, 24, 39, 0.05), 0 16px 34px -18px rgba(17, 24, 39, 0.28);
+}
+/* Desktop only: frosted chrome, and a sidebar that rests faded and wakes on hover. */
+@media (min-width: 1024px) {
+  .compact .app-glass {
+    background: color-mix(in srgb, var(--brand-surface) 82%, transparent);
+    backdrop-filter: saturate(1.3) blur(10px);
+    -webkit-backdrop-filter: saturate(1.3) blur(10px);
+  }
+  .compact .chrome-fade { opacity: 0.55; transition: opacity 0.3s ease; }
+  .compact .chrome-fade:hover,
+  .compact .chrome-fade:focus-within { opacity: 1; }
+}
+
 /* ---- Contemporary pass: rounder surfaces, pill badges, bolder type ---- */
 .learn .card, .learn .panel { border-radius: 1.4rem; }
 .learn .learn-hero { border-radius: 1.75rem; }
