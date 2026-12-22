@@ -324,3 +324,106 @@ body:has(.learn) { background: #F6F7F8; }
 .learn .option:not(:disabled):hover { box-shadow: 0 3px 10px -6px color-mix(in srgb, var(--brand-primary) 35%, transparent); }
 .learn .btn-quiet:not(:disabled):active,
 .learn .option:not(:disabled):active { transform: scale(.985); transition-duration: .06s; }
+
+/* ================================================================== */
+/*  Learner premium polish                                            */
+/*  A modern, layered look on the trainee side — soft depth, subtle   */
+/*  gradients and refined surfaces — while keeping the strict          */
+/*  black-on-white palette (no new hues).                             */
+/* ================================================================== */
+
+/* Elevated card / panel surfaces: faint top-light gradient, hairline
+   ring and a soft layered shadow instead of a flat 1px box. */
+.learn .card,
+.learn .panel {
+  border-radius: 1.25rem;
+  border-color: color-mix(in srgb, var(--brand-ink) 7%, transparent);
+  background:
+    linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--brand-ink) 2%, #ffffff) 100%);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 10px 30px -14px rgba(16, 24, 40, 0.12);
+}
+
+/* The lesson header "hero": a roomy panel with a quiet gradient wash and
+   a thin accent line across the top. */
+.learn .learn-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid color-mix(in srgb, var(--brand-ink) 8%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--brand-ink) 6%, #fff) 0%, #ffffff 42%),
+    linear-gradient(180deg, #ffffff 0%, #f7f8fa 100%);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 18px 44px -24px rgba(16, 24, 40, 0.18);
+}
+.learn .learn-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--brand-ink) 55%, transparent), transparent);
+  opacity: .5;
+}
+
+/* A soft eyebrow/upper-case label used around the learner UI. */
+.learn .eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brand-ink-muted);
+}
+
+/* Premium primary button: deep ink gradient, inner sheen, layered shadow. */
+.learn .btn-cta {
+  height: 2.75rem;
+  border-radius: 0.8rem;
+  letter-spacing: 0.005em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand-ink) 92%, #fff) 0%, var(--brand-primary-dark) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 2px rgba(16, 24, 40, 0.18),
+    0 10px 22px -12px rgba(16, 24, 40, 0.55);
+}
+.learn .btn-cta:not(:disabled):hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 12px 26px -12px rgba(16, 24, 40, 0.6);
+}
+.learn .btn-cta:disabled { background: #D1D5DB; box-shadow: none; }
+
+/* Quiet button a touch softer/rounder to match. */
+.learn .btn-quiet { border-radius: 0.8rem; height: 2.75rem; }
+
+/* Sleek segmented progress + a gradient fill bar. */
+.learn .lms-seg {
+  height: 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-ink) 8%, transparent);
+  transition: background .35s ease, box-shadow .35s ease;
+}
+.learn .lms-seg[data-done="done"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand-ink) 70%, transparent), var(--brand-ink));
+}
+.learn .lms-seg[data-done="current"] {
+  background: color-mix(in srgb, var(--brand-ink) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-ink) 8%, transparent);
+}
+
+/* Option / answer tiles: rounder with a subtle resting shadow. */
+.learn .option {
+  border-radius: 0.8rem;
+  box-shadow: 0 1px 1px rgba(16, 24, 40, 0.03);
+}
+
+/* Glassy sticky chrome (icon rail, course panel) on learner pages. */
+.learn .glass {
+  background: color-mix(in srgb, var(--brand-surface) 78%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+}

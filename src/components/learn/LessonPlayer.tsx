@@ -134,33 +134,42 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
         {/* Illustrated lesson banner */}
         <LessonBanner lesson={lesson} index={Math.max(0, content.lessons.filter((l) => !l.hidden).findIndex((l) => l.slug === lesson.slug))} />
 
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
-          <Link href={base} className="inline-flex items-center gap-1 hover:text-ink"><Home size={13} aria-hidden /> Home</Link>
-          <span aria-hidden>›</span><Link href={base} className="hover:text-ink">Training</Link>
-          <span aria-hidden>›</span><span className="truncate font-medium text-ink">{lesson.title}</span>
-        </nav>
+        {/* Lesson header — hero */}
+        <section className="learn-hero px-5 py-5 sm:px-7 sm:py-6">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] text-ink-muted">
+            <Link href={base} className="inline-flex items-center gap-1 hover:text-ink"><Home size={13} aria-hidden /> Home</Link>
+            <span aria-hidden>›</span><Link href={base} className="hover:text-ink">Training</Link>
+            <span aria-hidden>›</span><span className="truncate font-medium text-ink">{lesson.title}</span>
+          </nav>
 
-        {/* Title + meta */}
-        <h1 className="mt-3 text-[26px] font-semibold leading-tight tracking-tight sm:text-[28px]">{lesson.title}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] text-ink-muted">
-          <span className="inline-flex items-center gap-1.5"><Clock size={14} aria-hidden /> {lesson.minutes} min</span>
-          <span className="inline-flex items-center gap-1.5"><Layers size={14} aria-hidden /> Lesson {me?.number ?? 1} of {lessonCount}</span>
-          <span className="inline-flex items-center gap-1.5"><TrendingUp size={14} aria-hidden /> {overallPct}% complete</span>
-        </div>
+          <div className="mt-3 flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="eyebrow">Lesson {me?.number ?? 1} of {lessonCount}</p>
+              <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-tight sm:text-[30px]">{lesson.title}</h1>
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] text-ink-muted">
+                <span className="inline-flex items-center gap-1.5"><Clock size={14} aria-hidden /> {lesson.minutes} min</span>
+                <span className="inline-flex items-center gap-1.5"><Layers size={14} aria-hidden /> {screens} screens</span>
+                <span className="inline-flex items-center gap-1.5"><TrendingUp size={14} aria-hidden /> {overallPct}% of course</span>
+              </div>
+            </div>
+            <ProgressRing pct={overallPct} />
+          </div>
 
-        {/* Step indicator */}
-        <div className="mt-5 flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={screens} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${screens}`}>
-          {Array.from({ length: screens }, (_, i) => (
-            <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < step ? "bg-brand" : i === step ? "bg-brand/50" : "bg-ink/[.07]"}`} />
-          ))}
-        </div>
-        <p className="mt-2 text-[12.5px] text-ink-muted">Step {step + 1} of {screens}</p>
+          {/* Step indicator */}
+          <div className="mt-5 flex items-center gap-3">
+            <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={screens} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${screens}`}>
+              {Array.from({ length: screens }, (_, i) => (
+                <span key={i} className="lms-seg flex-1" data-done={i < step ? "done" : i === step ? "current" : "todo"} />
+              ))}
+            </div>
+            <span className="shrink-0 text-[12px] font-medium tabular-nums text-ink-muted">Step {step + 1}/{screens}</span>
+          </div>
+        </section>
 
         {/* Screen content */}
-        <div key={step} className="lms-reveal mt-7">
+        <div key={step} className="lms-reveal mt-6">
           {onTakeaway ? (
-            <div className="rounded-2xl border border-line bg-surface p-8 shadow-sm">
+            <div className="card p-8">
               <div className="flex flex-col items-center text-center">
                 <span className="grid h-14 w-14 place-items-center rounded-full bg-ink text-white"><Check size={26} strokeWidth={2.5} aria-hidden /></span>
                 <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Lesson complete</p>
@@ -181,7 +190,7 @@ export function LessonPlayer({ lesson }: { lesson: Lesson }) {
               )}
             </div>
           ) : (
-            <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+            <div className="card p-5 sm:p-7">
               <BlockView key={`${lesson.slug}-${step}`} block={block} onDone={markSolved} review={reviewing} />
             </div>
           )}
@@ -251,6 +260,22 @@ function ActionBar({ token, slug }: { token: string; slug: string }) {
         <button type="button" onClick={() => cast("up")} aria-pressed={vote === "up"} aria-label="Helpful" className={`${btn} ${vote === "up" ? "!border-brand/40 !text-brand" : ""}`}><ThumbsUp size={15} aria-hidden /></button>
         <button type="button" onClick={() => cast("down")} aria-pressed={vote === "down"} aria-label="Not helpful" className={`${btn} ${vote === "down" ? "!border-wrong/40 !text-wrong" : ""}`}><ThumbsDown size={15} aria-hidden /></button>
       </div>
+    </div>
+  );
+}
+
+/** A small circular meter showing overall course completion. */
+function ProgressRing({ pct }: { pct: number }) {
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  const off = c - (Math.max(0, Math.min(100, pct)) / 100) * c;
+  return (
+    <div className="relative hidden shrink-0 sm:block" title={`${pct}% of the course complete`} aria-hidden>
+      <svg width="58" height="58" viewBox="0 0 58 58" className="-rotate-90">
+        <circle cx="29" cy="29" r={r} fill="none" strokeWidth="5" className="stroke-ink/10" />
+        <circle cx="29" cy="29" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-ink" strokeDasharray={c} strokeDashoffset={off} style={{ transition: "stroke-dashoffset .6s cubic-bezier(.22,1,.36,1)" }} />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center text-[13px] font-semibold tabular-nums">{pct}%</span>
     </div>
   );
 }
