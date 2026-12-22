@@ -478,6 +478,40 @@ body:has(.learn) { background: #F6F7F8; }
   .compact .chrome-fade:focus-within { opacity: 1; }
 }
 
+/* Dashboard motion: sections slide up in sequence, bars grow, cards lift. */
+@keyframes dash-rise { from { transform: translateY(12px); } to { transform: none; } }
+@keyframes dash-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.compact .dash-stagger > * { animation: dash-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.compact .dash-stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.compact .dash-stagger > *:nth-child(2) { animation-delay: 0.08s; }
+.compact .dash-stagger > *:nth-child(3) { animation-delay: 0.14s; }
+.compact .dash-stagger > *:nth-child(4) { animation-delay: 0.2s; }
+.compact .dash-stagger > *:nth-child(5) { animation-delay: 0.26s; }
+.compact .dash-stagger > *:nth-child(6) { animation-delay: 0.32s; }
+.compact .dash-stagger > *:nth-child(7) { animation-delay: 0.38s; }
+.compact .dash-stagger > *:nth-child(8) { animation-delay: 0.44s; }
+.compact .dash-stagger > *:nth-child(n+9) { animation-delay: 0.5s; }
+.compact .dash-bar { transform-origin: left center; animation: dash-grow 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.compact .card-hover:hover,
+.compact a.card:hover,
+.compact button.card:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .compact .dash-stagger > *,
+  .compact .dash-bar { animation: none; }
+}
+/* Desktop: dashboard panels rest semi-transparent and wake to full on hover/focus. */
+@media (min-width: 1024px) {
+  .compact .dash-stagger .card,
+  .compact .dash-fade {
+    opacity: 0.72;
+    transition: opacity 0.3s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .compact .dash-stagger .card:hover,
+  .compact .dash-stagger .card:focus-within,
+  .compact .dash-fade:hover,
+  .compact .dash-fade:focus-within { opacity: 1; }
+}
+
 /* ---- Contemporary pass: rounder surfaces, pill badges, bolder type ---- */
 .learn .card, .learn .panel { border-radius: 1.4rem; }
 .learn .learn-hero { border-radius: 1.75rem; }

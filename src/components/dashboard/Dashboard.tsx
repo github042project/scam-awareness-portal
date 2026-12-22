@@ -14,7 +14,7 @@
  *   • area:  started vs completed over time        — two ramp steps + legend
  *   • trainee table with CSV export and a PDF report per person
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Award, CheckCircle2, Download, FileText, Hourglass, Lightbulb, Search, ShieldCheck, Target, Timer, Users } from "lucide-react";
@@ -48,6 +48,34 @@ const fmtDuration = (m: number | null) =>
 
 /* ---------------------------------------------------------------- pieces */
 
+/** Ease a whole number from 0 → target once on mount (respects reduced motion). */
+function useCountUp(target: number, ms = 900) {
+  const [n, setN] = useState(target);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setN(target); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / ms);
+      setN(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    setN(0);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return n;
+}
+
+/** Count up the leading integer of a headline value ("80%", "12"); pass others through. */
+function AnimatedValue({ value }: { value: string }) {
+  const m = /^(\d+)(%?)$/.exec(value);
+  const n = useCountUp(m ? Number(m[1]) : 0);
+  if (!m) return <>{value}</>;
+  return <>{n}{m[2]}</>;
+}
+
 /** One cell of the headline strip (cells sit in a single bordered card). */
 function Stat({ label, value, sub, icon: Icon }: { label: string; value: string; sub?: string; icon: typeof Users }) {
   return (
@@ -55,7 +83,7 @@ function Stat({ label, value, sub, icon: Icon }: { label: string; value: string;
       <p className="flex items-center gap-1.5 text-[12px] font-medium text-ink-muted">
         <Icon size={13} aria-hidden /> {label}
       </p>
-      <p className="mt-1 text-[22px] font-semibold leading-none tracking-tight tabular-nums">{value}</p>
+      <p className="mt-1 text-[22px] font-semibold leading-none tracking-tight tabular-nums"><AnimatedValue value={value} /></p>
       {sub && <p className="mt-1 text-[11.5px] text-ink-muted">{sub}</p>}
     </div>
   );
@@ -212,7 +240,7 @@ function ProgramsTable({ data, className = "" }: { data: DashboardData; classNam
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2" title={`${d.rate}% completed`}>
                       <span className="h-1.5 w-24 overflow-hidden rounded-full bg-line" aria-hidden>
-                        <span className="block h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, d.rate))}%` }} />
+                        <span className="dash-bar block h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, d.rate))}%` }} />
                       </span>
                       <span className="tabular-nums text-ink-muted">{d.rate}%</span>
                     </div>
@@ -236,7 +264,7 @@ function Meter({ label, pct, right, title }: { label: string; pct: number; right
     <div className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-[12.5px]" title={title}>
       <span className="truncate font-medium">{label}</span>
       <span className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-        <span className="block h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
+        <span className="dash-bar block h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} />
       </span>
       <span className="w-28 text-right tabular-nums">{right}</span>
     </div>
@@ -252,7 +280,7 @@ function OverallBar({ rate, completed, trainees }: { rate: number; completed: nu
         <p className="text-[18px] font-semibold tabular-nums leading-none">{rate}%</p>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
-        <div className="h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, rate))}%` }} />
+        <div className="dash-bar h-full rounded-full bg-emerald-400 transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, rate))}%` }} />
       </div>
       <p className="mt-1.5 text-[11.5px] text-ink-muted tabular-nums">{completed} of {trainees} finished the course</p>
     </div>
@@ -288,7 +316,7 @@ function Milestones({ data }: { data: DashboardData }) {
                   <p className="shrink-0 text-[12px] tabular-nums"><strong>{r.n}</strong><span className="text-ink-muted">/{r.d}</span></p>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-                  <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%`, background: r.color }} />
+                  <div className="dash-bar h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(2, Math.min(100, pct))}%`, background: r.color }} />
                 </div>
                 <p className="mt-0.5 text-[11px] text-ink-muted">{r.hint}</p>
               </div>
@@ -493,7 +521,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="dash-stagger space-y-4">
       <PageHeader
         title="Training results"
         intro="How employees are doing in the awareness course. Email sent / clicked / reported figures come from your phishing tool."
@@ -521,7 +549,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
       />
 
       {/* Headline strip: one bordered card, hairline dividers between cells */}
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-line bg-line sm:grid-cols-3 xl:grid-cols-6">
+      <div className="dash-fade grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-line bg-line sm:grid-cols-3 xl:grid-cols-6">
         <Stat icon={Users} label="Started training" value={String(h.trainees)} sub="opened the course" />
         <Stat icon={CheckCircle2} label="Completed" value={String(h.completed)} sub="passed the quiz" />
         <Stat icon={Award} label="Completion rate" value={`${h.completionRate}%`} sub="of those who started" />
