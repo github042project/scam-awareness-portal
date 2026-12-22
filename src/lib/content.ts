@@ -18,7 +18,6 @@
 import { brand } from "@/config/brand";
 
 const C = brand.companyName;
-const VIDEO = brand.course.videoSrc; // placeholder clip until real videos are uploaded
 
 /* ------------------------------------------------------------------ */
 /*  Mock emails                                                       */
@@ -215,7 +214,7 @@ export const lessons: Lesson[] = [
       {
         type: "video",
         title: "What just happened, in 90 seconds",
-        src: VIDEO,
+        src: "https://www.youtube.com/watch?v=QwY-qLQl8LA",
         captions: "",
         transcript: [
           "You opened an email that looked like it came from someone you trust.",
@@ -278,7 +277,7 @@ export const lessons: Lesson[] = [
       {
         type: "video",
         title: "How to read a link",
-        src: VIDEO,
+        src: "https://www.youtube.com/watch?v=oZuz7QofGcE",
         captions: "",
         transcript: [
           "A link has two parts: the text you see, and where it really goes.",
@@ -353,7 +352,7 @@ export const lessons: Lesson[] = [
       {
         type: "video",
         title: "MFA in 90 seconds",
-        src: VIDEO,
+        src: "https://www.youtube.com/watch?v=XIlF2qkav5c",
         captions: "",
         transcript: [
           "Passwords get stolen. MFA adds a second lock.",
@@ -431,7 +430,7 @@ export const lessons: Lesson[] = [
       {
         type: "video",
         title: "Reporting a phish takes 10 seconds",
-        src: VIDEO,
+        src: "https://www.youtube.com/watch?v=JlQovysQBn0",
         captions: "",
         transcript: [
           `Found a suspicious email? Select it and press ${brand.reportButtonName}.`,
