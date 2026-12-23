@@ -11,11 +11,15 @@
  *     privacy-enhanced domain, YouTube's own controls hidden).
  *  2. Key points. The transcript as a follow-along list that highlights the
  *     current point. Tap a point you've already reached to replay it.
- *  3. Quick check. One optional question that appears when the video ends.
+ *  3. Exercise. When the clip ends, the player is replaced by a dedicated
+ *     exercise step: a random few of the block's checks, asked one at a time
+ *     in a sliding format (never overlaid on the video), with a "watch the
+ *     clip again" option. This keeps watching and answering clearly separate,
+ *     which is easier for non-technical learners.
  *
- * Continue unlocks when the video has played to the end and, if there is a
- * quick check, it has been answered correctly. "Watched" is remembered per
- * browser so a learner who comes back isn't made to watch again to continue.
+ * Continue unlocks when the video has played to the end and, if there is an
+ * exercise, every asked question has been answered correctly. "Watched" is
+ * remembered per browser so a learner who comes back isn't made to watch again.
  *
  * Captions: the block's WebVTT file if set; otherwise built from the
  * transcript lines spread evenly over the clip. A UX control, not DRM.
@@ -95,6 +99,7 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
   const [full, setFull] = useState(false);
   const [notice, setNotice] = useState(false);
   const [autoCaptions, setAutoCaptions] = useState<string | null>(null);
+  const [revisit, setRevisit] = useState(false); // watching the clip again from the exercise
 
   // Quick checks: after the video, a random few are asked one at a time.
   const allChecks = useMemo(() => block.checks ?? [], [block.checks]);
@@ -142,11 +147,15 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
   }, [currentOk]);
   useEffect(() => () => clearTimeout(advanceTimer.current), []);
 
-  const rewatch = () => { setQuizSet([]); setQIdx(0); setPicked(null); seek(0); play(); };
+  // Watch the clip again from the exercise (brings the player back, from the start).
+  const watchAgain = () => { setRevisit(true); seek(0); play(); };
+  // Redo the exercise without replaying the clip.
+  const redoExercise = () => { setQuizSet([]); setQIdx(0); setPicked(null); };
 
   const markWatched = useCallback(() => {
     setWatched(true);
     setPlaying(false);
+    setRevisit(false);
     try { localStorage.setItem(storeKey, "1"); } catch { /* storage blocked */ }
   }, [storeKey]);
 
@@ -319,8 +328,14 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
   const captions = block.captions || autoCaptions;
   const ctrl = "grid h-8 w-8 place-items-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white";
 
+  const needExercise = allChecks.length > 0;
+  const phase: "watch" | "exercise" | "done" =
+    revisit || !watched ? "watch" : needExercise && !answeredAll ? "exercise" : needExercise ? "done" : "watch";
+
   return (
     <div>
+      {/* ---- WATCH: the clip, its controls and key points ---- */}
+      <div className={phase === "watch" ? "" : "hidden"}>
       <ActivityHeader kind="Watch" prompt={block.title} />
 
       {/* Player */}
@@ -371,55 +386,6 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
               </span>
             )}
           </button>
-
-          {/* When the clip ends, a random few quick checks slide up over the frame, one at a time */}
-          {currentCheck && watched && !playing && !answeredAll && (
-            <div className="absolute inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-5">
-              <div key={qIdx} className="lms-reveal w-full max-w-md rounded-xl bg-surface p-4 text-ink shadow-xl sm:p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-[14px] font-semibold">
-                    Quick check{quizSet.length > 1 ? <span className="ml-1.5 font-normal text-ink-muted">{qIdx + 1} of {quizSet.length}</span> : null}
-                  </h3>
-                  <button type="button" onClick={rewatch} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ink-muted transition-colors hover:text-ink">
-                    <RotateCcw size={13} aria-hidden /> Rewatch
-                  </button>
-                </div>
-                <p className="mt-3 text-[14.5px] leading-snug">{currentCheck.q}</p>
-                <div className="mt-3 space-y-2" role="radiogroup" aria-label="Quick check">
-                  {currentCheck.options.map((opt, n) => {
-                    const chosen = picked === n;
-                    const right = n === currentCheck.answer;
-                    const style = chosen ? (right ? "!border-correct/40 !bg-correct-soft" : "!border-wrong/40 !bg-wrong-soft") : "";
-                    return (
-                      <button
-                        key={n}
-                        type="button"
-                        role="radio"
-                        aria-checked={chosen}
-                        disabled={currentOk}
-                        onClick={() => setPicked(n)}
-                        className={`option flex items-center gap-3 ${style}`}
-                      >
-                        <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line text-[11px] font-semibold text-ink-muted">
-                          {String.fromCharCode(65 + n)}
-                        </span>
-                        <span className="flex-1">{opt}</span>
-                        {chosen && right && <Check size={16} aria-hidden className="text-correct" strokeWidth={2.5} />}
-                        {chosen && !right && <RotateCcw size={15} aria-hidden className="text-wrong" />}
-                      </button>
-                    );
-                  })}
-                </div>
-                {picked !== null && (
-                  <div className="mt-3">
-                    <Feedback tone={currentOk ? "right" : "wrong"} title={currentOk ? (qIdx + 1 < quizSet.length ? "Correct — next one…" : "That's right") : "Not quite — here's why"}>
-                      {currentCheck.explain}
-                    </Feedback>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Control bar */}
@@ -483,6 +449,12 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
         <Info size={13} aria-hidden /> Skipping ahead is turned off. You can go back at any time.
       </p>
 
+      {needExercise && (
+        <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-canvas px-3 py-2 text-[12.5px] text-ink-muted">
+          <Info size={13} aria-hidden /> When the clip finishes, a short exercise appears here.
+        </p>
+      )}
+
       {/* Key points: follow along, tap to replay */}
       {lines.length > 0 && (
         <section className="panel mt-3 p-4 sm:p-5" aria-labelledby="kp-title">
@@ -520,6 +492,76 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
             })}
           </ol>
         </section>
+      )}
+      </div>
+
+      {/* ---- EXERCISE: one question at a time, after the clip ---- */}
+      {phase === "exercise" && currentCheck && (
+        <div>
+          <p className="text-[12px] font-medium text-ink-muted">Exercise</p>
+          <h2 className="mt-2 text-[18px] font-semibold leading-snug tracking-tight">Your turn — a quick check</h2>
+
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <p className="text-[12.5px] font-medium text-ink-muted">Question {qIdx + 1} of {quizSet.length}</p>
+            <button type="button" onClick={watchAgain} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ink-muted transition-colors hover:text-ink">
+              <RotateCcw size={13} aria-hidden /> Watch the clip again
+            </button>
+          </div>
+          <div className="mt-2 flex gap-1.5" aria-hidden>
+            {quizSet.map((_, i) => (
+              <span key={i} className={`h-1.5 flex-1 rounded-full ${i < qIdx ? "bg-correct" : i === qIdx ? "bg-brand" : "bg-line"}`} />
+            ))}
+          </div>
+
+          <div key={qIdx} className="lms-reveal mt-5">
+            <p className="text-[16px] font-semibold leading-snug">{currentCheck.q}</p>
+            <div className="mt-4 space-y-2.5" role="radiogroup" aria-label="Exercise question">
+              {currentCheck.options.map((opt, n) => {
+                const chosen = picked === n;
+                const right = n === currentCheck.answer;
+                const style = chosen ? (right ? "!border-correct/40 !bg-correct-soft" : "!border-wrong/40 !bg-wrong-soft") : "";
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={chosen}
+                    disabled={currentOk}
+                    onClick={() => setPicked(n)}
+                    className={`option flex items-center gap-3 ${style}`}
+                  >
+                    <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-line text-[12px] font-semibold text-ink-muted">
+                      {String.fromCharCode(65 + n)}
+                    </span>
+                    <span className="flex-1">{opt}</span>
+                    {chosen && right && <Check size={16} aria-hidden className="text-correct" strokeWidth={2.5} />}
+                    {chosen && !right && <RotateCcw size={15} aria-hidden className="text-wrong" />}
+                  </button>
+                );
+              })}
+            </div>
+            {picked !== null && (
+              <div className="mt-4">
+                <Feedback tone={currentOk ? "right" : "wrong"} title={currentOk ? (qIdx + 1 < quizSet.length ? "Correct — next one…" : "That's right") : "Not quite — here's why"}>
+                  {currentCheck.explain}
+                </Feedback>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ---- DONE: exercise finished ---- */}
+      {phase === "done" && needExercise && (
+        <div className="flex flex-col items-center py-6 text-center">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-correct-soft text-correct"><Check size={22} strokeWidth={2.5} aria-hidden /></span>
+          <h2 className="mt-4 text-[18px] font-semibold">Exercise complete</h2>
+          <p className="mt-1 text-[13.5px] text-ink-muted">Nice work — press Continue when you&apos;re ready.</p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={watchAgain} className="btn-quiet"><RotateCcw size={14} aria-hidden /> Watch the clip again</button>
+            <button type="button" onClick={redoExercise} className="btn-quiet">Redo the exercise</button>
+          </div>
+        </div>
       )}
     </div>
   );
