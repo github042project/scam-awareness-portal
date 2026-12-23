@@ -25,7 +25,7 @@
  * transcript lines spread evenly over the clip. A UX control, not DRM.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Captions, CaptionsOff, Check, Info, Maximize, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Captions, CaptionsOff, Check, Info, Languages, Maximize, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import type { Block, VideoCheck } from "@/lib/content";
 import { useCourse } from "@/lib/progress";
 import { ActivityHeader, Feedback, type BlockProps } from "../Feedback";
@@ -34,6 +34,22 @@ type VideoB = Extract<Block, { type: "video" }>;
 
 const YT_RE = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/;
 const SLACK = 1; // seconds of tolerance before a jump counts as skipping ahead
+
+/** Subtitle languages offered on YouTube clips (YouTube auto-translates captions). */
+const SUBTITLE_LANGS: { code: string; label: string }[] = [
+  { code: "off", label: "Subtitles off" },
+  { code: "en", label: "English" },
+  { code: "hi", label: "हिन्दी (Hindi)" },
+  { code: "bn", label: "বাংলা (Bengali)" },
+  { code: "ta", label: "தமிழ் (Tamil)" },
+  { code: "te", label: "తెలుగు (Telugu)" },
+  { code: "mr", label: "मराठी (Marathi)" },
+  { code: "gu", label: "ગુજરાતી (Gujarati)" },
+  { code: "kn", label: "ಕನ್ನಡ (Kannada)" },
+  { code: "ml", label: "മലയാളം (Malayalam)" },
+  { code: "pa", label: "ਪੰਜਾਬੀ (Punjabi)" },
+  { code: "ur", label: "اردو (Urdu)" },
+];
 
 const clock = (s: number) => {
   const t = Math.max(0, Math.floor(s || 0));
@@ -66,6 +82,9 @@ type YTPlayer = {
   mute(): void;
   unMute(): void;
   destroy(): void;
+  loadModule?(name: string): void;
+  unloadModule?(name: string): void;
+  setOption?(module: string, option: string, value: unknown): void;
 };
 type YTNamespace = { Player: new (el: HTMLElement, opts: object) => YTPlayer };
 declare global {
@@ -100,6 +119,7 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
   const [notice, setNotice] = useState(false);
   const [autoCaptions, setAutoCaptions] = useState<string | null>(null);
   const [revisit, setRevisit] = useState(false); // watching the clip again from the exercise
+  const [lang, setLang] = useState("en"); // subtitle language (YouTube clips)
 
   // Quick checks: after the video, a random few are asked one at a time.
   const allChecks = useMemo(() => block.checks ?? [], [block.checks]);
@@ -260,7 +280,7 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
         width: "100%",
         height: "100%",
         // controls: 0 hides YouTube's scrubber; disablekb: 1 turns off its arrow-key seeking
-        playerVars: { controls: 0, disablekb: 1, rel: 0, cc_load_policy: 1, modestbranding: 1, playsinline: 1, iv_load_policy: 3, fs: 0 },
+        playerVars: { controls: 0, disablekb: 1, rel: 0, cc_load_policy: 1, cc_lang_pref: "en", modestbranding: 1, playsinline: 1, iv_load_policy: 3, fs: 0 },
         events: {
           onStateChange: (e: { data: number }) => {
             if (e.data === 1) setPlaying(true);
@@ -293,6 +313,23 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
       mount.replaceChildren();
     };
   }, [yt, markWatched, flashNotice]);
+
+  /* ---------- subtitles: switch caption language on YouTube clips ---------- */
+  useEffect(() => {
+    if (!yt) return;
+    const id = setTimeout(() => {
+      const p = ytPlayer.current;
+      if (!p) return;
+      try {
+        if (lang === "off") { p.unloadModule?.("captions"); setCc(false); return; }
+        p.loadModule?.("captions");
+        p.setOption?.("captions", "reload", true);
+        p.setOption?.("captions", "track", { languageCode: lang });
+        setCc(true);
+      } catch { /* captions module not ready / unavailable */ }
+    }, 300);
+    return () => clearTimeout(id);
+  }, [lang, yt, duration]);
 
   /* ---------- progress bar: click to go back, never forward ---------- */
   const onBarClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -418,6 +455,21 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
           <span className="w-[76px] shrink-0 text-center text-[12px] tabular-nums text-white/80">
             {clock(time)} / {clock(duration)}
           </span>
+          {yt && (
+            <div className="relative inline-flex items-center" title="Subtitles / language">
+              <Languages size={15} className="pointer-events-none absolute left-1.5 text-white/85" aria-hidden />
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                aria-label="Subtitle language"
+                className="h-7 max-w-[7.5rem] cursor-pointer appearance-none rounded-md bg-white/10 py-0 pl-6 pr-2 text-[11.5px] text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                {SUBTITLE_LANGS.map((l) => (
+                  <option key={l.code} value={l.code} className="text-ink">{l.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
           {!yt && (
             <button type="button" onClick={toggleCc} className={ctrl} aria-pressed={cc} aria-label={cc ? "Hide captions" : "Show captions"} title="Captions">
               {cc ? <Captions size={16} aria-hidden /> : <CaptionsOff size={16} aria-hidden />}
