@@ -35,20 +35,13 @@ type VideoB = Extract<Block, { type: "video" }>;
 const YT_RE = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/;
 const SLACK = 1; // seconds of tolerance before a jump counts as skipping ahead
 
-/** Subtitle languages offered on YouTube clips (YouTube auto-translates captions). */
+/** Subtitle languages. We render our own captions from the transcript, so these
+ *  are exactly the languages the content is translated into — reliable, offline,
+ *  no dependency on YouTube's (unreliable) auto-translate. */
 const SUBTITLE_LANGS: { code: string; label: string }[] = [
   { code: "off", label: "Subtitles off" },
   { code: "en", label: "English" },
-  { code: "hi", label: "हिन्दी (Hindi)" },
-  { code: "bn", label: "বাংলা (Bengali)" },
-  { code: "ta", label: "தமிழ் (Tamil)" },
-  { code: "te", label: "తెలుగు (Telugu)" },
-  { code: "mr", label: "मराठी (Marathi)" },
-  { code: "gu", label: "ગુજરાતી (Gujarati)" },
-  { code: "kn", label: "ಕನ್ನಡ (Kannada)" },
-  { code: "ml", label: "മലയാളം (Malayalam)" },
-  { code: "pa", label: "ਪੰਜਾਬੀ (Punjabi)" },
-  { code: "ur", label: "اردو (Urdu)" },
+  { code: "hi", label: "हिन्दी · Hindi" },
 ];
 
 const clock = (s: number) => {
@@ -280,7 +273,8 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
         width: "100%",
         height: "100%",
         // controls: 0 hides YouTube's scrubber; disablekb: 1 turns off its arrow-key seeking
-        playerVars: { controls: 0, disablekb: 1, rel: 0, cc_load_policy: 1, cc_lang_pref: "en", modestbranding: 1, playsinline: 1, iv_load_policy: 3, fs: 0 },
+        // cc_load_policy: 0 — we render our own subtitles from the transcript, so YouTube's own captions stay off.
+        playerVars: { controls: 0, disablekb: 1, rel: 0, cc_load_policy: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, fs: 0 },
         events: {
           onStateChange: (e: { data: number }) => {
             if (e.data === 1) setPlaying(true);
@@ -314,23 +308,6 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
     };
   }, [yt, markWatched, flashNotice]);
 
-  /* ---------- subtitles: switch caption language on YouTube clips ---------- */
-  useEffect(() => {
-    if (!yt) return;
-    const id = setTimeout(() => {
-      const p = ytPlayer.current;
-      if (!p) return;
-      try {
-        if (lang === "off") { p.unloadModule?.("captions"); setCc(false); return; }
-        p.loadModule?.("captions");
-        p.setOption?.("captions", "reload", true);
-        p.setOption?.("captions", "track", { languageCode: lang });
-        setCc(true);
-      } catch { /* captions module not ready / unavailable */ }
-    }, 300);
-    return () => clearTimeout(id);
-  }, [lang, yt, duration]);
-
   /* ---------- progress bar: click to go back, never forward ---------- */
   const onBarClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!duration) return;
@@ -353,6 +330,10 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
   const per = duration && lines.length ? duration / lines.length : 0;
   const current = per && time > 0 ? Math.min(lines.length - 1, Math.floor(time / per)) : -1;
   const reached = (i: number) => per > 0 && i * per <= maxSeen + 0.25;
+
+  /* ---------- subtitles: our own track, rendered from the transcript ---------- */
+  const subLines = lang === "hi" && block.transcriptHi?.length === lines.length ? block.transcriptHi : lines;
+  const subText = lang !== "off" && current >= 0 ? subLines[current] ?? "" : "";
   const jumpTo = (i: number) => {
     if (!reached(i)) return;
     seek(i * per + 0.05);
@@ -423,6 +404,15 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
               </span>
             )}
           </button>
+
+          {/* Our own subtitles (English / Hindi), drawn from the transcript */}
+          {yt && subText && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center px-3 pb-4 sm:pb-5">
+              <span lang={lang} className="max-w-[92%] rounded-md bg-black/75 px-3 py-1.5 text-center text-[14px] font-medium leading-snug text-white sm:text-[16px]">
+                {subText}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Control bar */}

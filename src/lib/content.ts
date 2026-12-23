@@ -157,6 +157,8 @@ export type Block = { hidden?: boolean } & (
       captions: string;
       /** One caption line per entry; also shown as the text alternative */
       transcript: string[];
+      /** Optional Hindi translation of `transcript` (same length/order) for subtitles */
+      transcriptHi?: string[];
       /**
        * Optional quick-check questions. After the video, a random few of these
        * are asked one at a time; a correct answer slides to the next, and
@@ -224,6 +226,14 @@ export const lessons: Lesson[] = [
           "What it's really after is your passwords, OTPs or card details.",
           "Your best defence: slow down, check the sender, and never enter details from an email link.",
         ],
+        transcriptHi: [
+          "फ़िशिंग एक धोखा है जो आपकी भरोसेमंद किसी कंपनी या व्यक्ति के नाम से आता है।",
+          "यह ईमेल या मैसेज के रूप में आता है जो बिलकुल असली लगता है — लोगो तक।",
+          "यह आपको सोचने से पहले ही जल्दी कार्रवाई करने के लिए दबाव डालता है।",
+          "एक लिंक आपको नकली साइट पर ले जाता है, जो आपकी टाइप की हर चीज़ चुराने के लिए बनी होती है।",
+          "इसका असली निशाना है आपके पासवर्ड, OTP या कार्ड की जानकारी।",
+          "सबसे अच्छा बचाव: रुकें, भेजने वाले को जाँचें, और ईमेल के लिंक से कभी अपनी जानकारी न भरें।",
+        ],
         checks: [
           {
             q: "What makes most phishing emails work?",
@@ -286,6 +296,14 @@ export const lessons: Lesson[] = [
           "If that address isn't the site you expect, don't open it.",
           "On a phone, press and hold the link to preview where it goes.",
           "The real owner is the name just before the ending — so secure-airtel.verify-now.top is verify-now.top, not Airtel.",
+        ],
+        transcriptHi: [
+          "किसी लिंक के शब्द और उसकी असली मंज़िल दो अलग-अलग चीज़ें हो सकती हैं।",
+          "कंप्यूटर पर, लिंक के ऊपर माउस ले जाएँ — अभी क्लिक न करें।",
+          "आपका ब्राउज़र विंडो के नीचे कोने में असली पता दिखाता है।",
+          "अगर वह पता वह साइट नहीं है जिसकी आप उम्मीद करते हैं, तो उसे न खोलें।",
+          "फ़ोन पर, लिंक को दबाकर रखें ताकि देख सकें कि वह कहाँ ले जाता है।",
+          "असली मालिक वह नाम है जो अंत से ठीक पहले होता है — यानी secure-airtel.verify-now.top असल में verify-now.top है, Airtel नहीं।",
         ],
         checks: [
           {
@@ -362,6 +380,14 @@ export const lessons: Lesson[] = [
           "Even if someone has your password, they can't pass that second step.",
           "Turn MFA on for your email, bank and other important accounts.",
           "And a prompt you didn't start? Deny it, then change your password.",
+        ],
+        transcriptHi: [
+          "सिर्फ़ पासवर्ड का अंदाज़ा लगाया जा सकता है, वह लीक या चोरी हो सकता है।",
+          "MFA — मल्टी-फ़ैक्टर ऑथेंटिकेशन — यह साबित करने के लिए एक दूसरा कदम जोड़ता है कि यह आप ही हैं।",
+          "वह कदम आमतौर पर एक वन-टाइम कोड, ऐप का प्रॉम्प्ट, या आपका फ़िंगरप्रिंट या चेहरा होता है।",
+          "भले ही किसी के पास आपका पासवर्ड हो, वह उस दूसरे कदम को पार नहीं कर सकता।",
+          "अपने ईमेल, बैंक और दूसरे ज़रूरी खातों के लिए MFA चालू करें।",
+          "और कोई प्रॉम्प्ट जो आपने शुरू नहीं किया? उसे अस्वीकार करें, फिर अपना पासवर्ड बदलें।",
         ],
         checks: [
           {
@@ -441,6 +467,14 @@ export const lessons: Lesson[] = [
           `Found one? Select it and press ${brand.reportButtonName} — the security team gets everything they need.`,
           "They can then block it for everyone else, and it takes just seconds.",
           "Not sure? Report it anyway — checking a real email beats missing a fake one.",
+        ],
+        transcriptHi: [
+          "फ़िशिंग मैसेज जल्दबाज़ी, लालच या धमकी से आपको कार्रवाई करने पर मजबूर करते हैं।",
+          "भेजने वाले, लिंक, और पासवर्ड या पैसे की किसी भी माँग को जाँचें।",
+          "जिन लिंक या अटैचमेंट की आपने उम्मीद न की हो, उन्हें न खोलें।",
+          `कोई मिला? उसे चुनें और ${brand.reportButtonName} दबाएँ — सुरक्षा टीम को ज़रूरी सब कुछ मिल जाता है।`,
+          "फिर वे इसे बाकी सबके लिए भी ब्लॉक कर सकते हैं, और इसमें बस कुछ सेकंड लगते हैं।",
+          "पक्का नहीं? फिर भी रिपोर्ट करें — असली ईमेल जाँचना, नकली को नज़रअंदाज़ करने से बेहतर है।",
         ],
         checks: [
           {
