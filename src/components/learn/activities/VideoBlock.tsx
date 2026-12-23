@@ -276,8 +276,11 @@ export function VideoBlock({ block, onDone }: BlockProps<VideoB>) {
         // cc_load_policy: 0 — we render our own subtitles from the transcript, so YouTube's own captions stay off.
         playerVars: { controls: 0, disablekb: 1, rel: 0, cc_load_policy: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, fs: 0 },
         events: {
+          // Kill YouTube's own captions — we draw our own. cc_load_policy:0 isn't
+          // enough because YouTube restores the viewer's past caption preference.
+          onReady: () => { try { ytPlayer.current?.unloadModule?.("captions"); } catch {} },
           onStateChange: (e: { data: number }) => {
-            if (e.data === 1) setPlaying(true);
+            if (e.data === 1) { setPlaying(true); try { ytPlayer.current?.unloadModule?.("captions"); } catch {} }
             if (e.data === 2) setPlaying(false);
             if (e.data === 0) markWatched();
           },
